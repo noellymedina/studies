@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AWS Analytics Services</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-column system; four strategies as four ways to be ready if your house burns down. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A; --waf-soft:#F7E2DC;
+  --violet:#6A4FA3; --violet-soft:#ECE6F6;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.fig svg{display:block;min-width:800px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--ink)}
+svg .t-title{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .t-lbl{font-size:12.5px;font-weight:600}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .t-mono{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+svg .axis{stroke:var(--ink);stroke-width:2;fill:none}
+svg .ar{fill:var(--ink)}
+svg .reg{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+svg .srv-on{fill:var(--public);}
+svg .srv-small{fill:var(--public);opacity:.55}
+svg .srv-off{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 2}
+svg .db{fill:var(--accent)}
+svg .bk{fill:var(--private)}
+svg .fire{fill:var(--waf)}
+svg .rpo{fill:var(--waf-soft);stroke:var(--waf)}
+svg .rto{fill:var(--accent-soft);stroke:var(--accent)}
+svg .disaster{stroke:var(--waf);stroke-width:3}
+
+.ladder-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px;min-width:740px}
+.temp{grid-column:1/-1;height:10px;border-radius:5px;background:linear-gradient(to right,var(--private),var(--public),var(--accent),var(--violet))}
+.temp-l{grid-column:1/-1;display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-top:-4px}
+.step{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.step b{font-family:var(--f-display);font-size:18px;line-height:1.2}
+.step .an{font-size:13.5px;color:var(--accent);font-weight:600}
+.step svg{display:block;width:100%;height:auto;background:var(--bg);border-radius:6px}
+.step .k{display:flex;flex-direction:column;gap:1px;font-size:13px}
+.step .k span:first-child{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dots{font-family:var(--f-mono);letter-spacing:2px}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:700px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.cmp td:first-child{font-weight:600;white-space:nowrap}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card b{font-family:var(--f-display);font-size:17px}
+.card p{font-size:14px;color:var(--muted)}
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.c{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.c b{font-family:var(--f-display);font-size:18px}
+.c .an{font-size:14px;font-weight:600;color:var(--accent)}
+.c p{font-size:14px;color:var(--muted)}
+.c .clue{font-family:var(--f-mono);font-size:11.5px;color:var(--accent);border-top:1px dashed var(--line);padding-top:8px}
+.c.build{border-left-color:var(--ink)} .c.build .an,.c.build .clue{color:var(--ink)}
+.c.q{border-left-color:var(--violet)} .c.q .an,.c.q .clue{color:var(--violet)}
+.c.br{border-left-color:var(--private)} .c.br .an,.c.br .clue{color:var(--private)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.chain .n{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);font-size:13.5px}
+.chain .n b{font-family:var(--f-display);display:block;font-size:15px}
+.chain .ar{color:var(--accent);font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><a href="security-tools.html">4 &#xB7; Security tools</a><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><a href="ai-services.html">8 &#xB7; AI services</a><span aria-current="page">9 &#xB7; Analytics</span><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 Task 3.7</span>
+  <h1>From raw ingredients to a plated dish</h1>
+  <p class="lead">Analytics is a kitchen. Data arrives, is stored, prepared, cooked and served. Each analytics service owns one step, so place it on the line and it's hard to confuse.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; The picture</span>
+    <h2>The data kitchen</h2>
+  </div>
+  <div class="fig" role="img" aria-label="Analytics pipeline. Sources such as clickstreams, logs, IoT sensors, orders and databases flow into Kinesis, the real-time conveyor belt, then into an S3 data lake, the pantry. Glue, the prep cook, runs ETL and keeps the Data Catalog. Then Athena queries S3 with SQL, Redshift is the data warehouse database, EMR runs Hadoop and Spark, and OpenSearch Service handles search and log analytics; streams can also feed OpenSearch directly. Finally Quick Sight shows dashboards.">
+    <svg viewBox="0 0 960 400" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <text x="80" y="26" text-anchor="middle" class="t-mono">SOURCES</text>
+    <text x="235" y="26" text-anchor="middle" class="t-mono">1 &#xB7; COLLECT</text>
+    <text x="395" y="26" text-anchor="middle" class="t-mono">2 &#xB7; STORE</text>
+    <text x="555" y="26" text-anchor="middle" class="t-mono">3 &#xB7; PREPARE</text>
+    <text x="725" y="26" text-anchor="middle" class="t-mono">4 &#xB7; ANALYZE</text>
+    <text x="885" y="26" text-anchor="middle" class="t-mono">5 &#xB7; SHOW</text>
+    <rect x="20" y="50" width="120" height="300" rx="6" style="fill:var(--bg);stroke:var(--line)"/>
+    <text x="32" y="86" class="t-sub" style="fill:var(--ink)">clickstreams</text>
+    <text x="32" y="142" class="t-sub" style="fill:var(--ink)">app &amp; IT logs</text>
+    <text x="32" y="198" class="t-sub" style="fill:var(--ink)">IoT sensors</text>
+    <text x="32" y="254" class="t-sub" style="fill:var(--ink)">orders, payments</text>
+    <text x="32" y="310" class="t-sub" style="fill:var(--ink)">databases</text>
+    <rect x="170" y="110" width="130" height="140" rx="6" style="fill:var(--waf-soft);stroke:var(--waf);stroke-width:2"/>
+    <text x="182" y="132" class="t-title" style="fill:var(--waf)">Kinesis</text>
+    <text x="182" y="150" class="t-sub">the live conveyor</text>
+    <text x="182" y="165" class="t-sub">belt</text>
+    <text x="182" y="180" class="t-sub">real-time streams;</text>
+    <text x="182" y="195" class="t-sub">records ready in</text>
+    <text x="182" y="210" class="t-sub">under a second</text>
+    <rect x="330" y="110" width="130" height="140" rx="6" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+    <text x="342" y="132" class="t-title" style="fill:var(--accent)">S3 data lake</text>
+    <text x="342" y="150" class="t-sub">the pantry</text>
+    <text x="342" y="165" class="t-sub">all the raw data,</text>
+    <text x="342" y="180" class="t-sub">any format,</text>
+    <text x="342" y="195" class="t-sub">stored cheaply</text>
+    <rect x="490" y="80" width="130" height="200" rx="6" style="fill:var(--public-soft);stroke:var(--public);stroke-width:2"/>
+    <text x="502" y="102" class="t-title" style="fill:var(--public)">Glue</text>
+    <text x="502" y="120" class="t-sub">the prep cook</text>
+    <text x="502" y="135" class="t-sub">ETL: extract,</text>
+    <text x="502" y="150" class="t-sub">clean, transform,</text>
+    <text x="502" y="165" class="t-sub">load. Serverless.</text>
+    <text x="502" y="180" class="t-sub"></text>
+    <text x="502" y="195" class="t-sub" style="fill:var(--public)">Data Catalog =</text>
+    <text x="502" y="210" class="t-sub">the pantry's label</text>
+    <text x="502" y="225" class="t-sub">list (crawlers fill</text>
+    <text x="502" y="240" class="t-sub">it in)</text>
+    <rect x="650" y="50" width="150" height="66" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:2"/>
+    <text x="662" y="72" class="t-title" style="fill:var(--violet)">Athena</text>
+    <text x="662" y="90" class="t-sub">quick taste test:</text>
+    <text x="662" y="105" class="t-sub">SQL straight on S3</text>
+    <rect x="650" y="128" width="150" height="66" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:2"/>
+    <text x="662" y="150" class="t-title" style="fill:var(--violet)">Redshift</text>
+    <text x="662" y="168" class="t-sub">warehouse database:</text>
+    <text x="662" y="183" class="t-sub">big SQL, BI reports</text>
+    <rect x="650" y="206" width="150" height="66" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:2"/>
+    <text x="662" y="228" class="t-title" style="fill:var(--violet)">EMR</text>
+    <text x="662" y="246" class="t-sub">rented big-data plant:</text>
+    <text x="662" y="261" class="t-sub">Hadoop / Spark clusters</text>
+    <rect x="650" y="284" width="150" height="66" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:2"/>
+    <text x="662" y="306" class="t-title" style="fill:var(--violet)">OpenSearch Service</text>
+    <text x="662" y="324" class="t-sub">search engine:</text>
+    <text x="662" y="339" class="t-sub">logs, search, monitoring</text>
+    <rect x="830" y="130" width="110" height="130" rx="6" style="fill:var(--private-soft);stroke:var(--private);stroke-width:2"/>
+    <text x="842" y="152" class="t-title" style="fill:var(--private)">Quick Sight</text>
+    <text x="842" y="170" class="t-sub">the plated dish</text>
+    <text x="842" y="185" class="t-sub">BI dashboards</text>
+    <text x="842" y="200" class="t-sub">and charts</text>
+    <text x="842" y="215" class="t-sub">(part of AWS</text>
+    <text x="842" y="230" class="t-sub">Quick)</text>
+    <path d="M140 180 H166" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M300 180 H326" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M460 180 H486" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M620 150 L646 83" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M620 170 L646 161" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M620 190 L646 239" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M800 83 L826 160" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M800 161 L826 190" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M235 250 C 235 330, 560 330, 646 317" style="stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4" marker-end="url(#ak)"/>
+    <text x="440" y="342" text-anchor="middle" class="t-sub">streams can also feed OpenSearch directly</text>
+    </svg>
+  </div>
+  <div class="two">
+    <div class="hook"><b>One line each.</b> Kinesis <em>collects live</em>. S3 <em>stores</em>. Glue <em>prepares and catalogs</em>. Athena <em>asks quick SQL questions of S3</em>. Redshift <em>is the warehouse database</em>. EMR <em>runs Hadoop/Spark</em>. OpenSearch <em>searches logs</em>. Quick Sight <em>draws the charts</em>.</div>
+    <div class="hook"><b>Name change.</b> Amazon QuickSight is now <b>AWS Quick Sight</b>, a feature inside AWS Quick. Existing QuickSight APIs keep working. The CLF-C02 in-scope list now names it <b>Amazon Quick</b>.</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; The seven services</span>
+    <h2>What each one does</h2>
+  </div>
+  <div class="cards">
+    <div class="c" style="border-left-color:var(--waf)"><b>Amazon Kinesis</b><span class="an" style="color:var(--waf)">The live conveyor belt</span><p>Collects and processes large <b>streams</b> of data records in real time: clickstreams, logs, market feeds, IoT. Records are available within a second. The family includes Data Streams, Firehose, Video Streams and Managed Service for Apache Flink.</p><span class="clue" style="color:var(--waf)">"real-time", "streaming", "clickstream", "IoT data"</span></div>
+    <div class="c" style="border-left-color:var(--public)"><b>AWS Glue</b><span class="an" style="color:var(--public)">The prep cook with the pantry label list</span><p>A <b>serverless</b> data integration service: <b>ETL</b> (extract, transform, load) jobs to clean and move data, plus the <b>Data Catalog</b> of what data exists and its schema. Crawlers discover data automatically.</p><span class="clue" style="color:var(--public)">"ETL", "serverless", "data catalog", "prepare data"</span></div>
+    <div class="c" style="border-left-color:var(--violet)"><b>Amazon Athena</b><span class="an" style="color:var(--violet)">The quick taste test straight from the pantry</span><p>Run standard <b>SQL directly on data in S3</b>. Serverless: nothing to set up, you <b>pay per query</b>. Good for ad-hoc questions.</p><span class="clue" style="color:var(--violet)">"query S3 with SQL", "serverless", "ad-hoc", "pay per query"</span></div>
+    <div class="c" style="border-left-color:var(--violet)"><b>Amazon Redshift</b><span class="an" style="color:var(--violet)">The data warehouse</span><p>A <b>database service</b>: a fully managed, <b>petabyte-scale data warehouse</b> (a SQL database built for analytics) used with BI tools. Available provisioned or Serverless. The exam lists it under <b>Analytics</b>, not Database, but it is still a database: if a question asks for a database for analytics or a data warehouse, pick Redshift.</p><span class="clue" style="color:var(--violet)">"data warehouse", "database for analytics", "petabyte", "complex SQL analytics", "BI"</span></div>
+    <div class="c" style="border-left-color:var(--violet)"><b>Amazon EMR</b><span class="an" style="color:var(--violet)">Renting a big-data factory</span><p>A managed cluster platform for big-data frameworks such as <b>Apache Hadoop and Spark</b>, running on EC2, to process huge amounts of data.</p><span class="clue" style="color:var(--violet)">"Hadoop", "Spark", "big data processing", "clusters"</span></div>
+    <div class="c" style="border-left-color:var(--violet)"><b>Amazon OpenSearch Service</b><span class="an" style="color:var(--violet)">The search engine for your data</span><p>Managed OpenSearch clusters for <b>search, log analytics</b>, real-time application monitoring and clickstream analysis, with OpenSearch Dashboards. Successor to Elasticsearch on AWS.</p><span class="clue" style="color:var(--violet)">"search", "log analytics", "Elasticsearch"</span></div>
+    <div class="c" style="border-left-color:var(--private)"><b>AWS Quick Sight</b><span class="an" style="color:var(--private)">The plated dish</span><p>Interactive <b>BI dashboards</b> and data visualizations. Formerly Amazon QuickSight; now a feature of AWS Quick, AWS's AI-powered workspace.</p><span class="clue" style="color:var(--private)">"dashboards", "business intelligence", "visualize"</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; The pairs people mix up</span>
+    <h2>Side by side</h2>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th>Pair</th><th>First one</th><th>Second one</th></tr></thead>
+      <tbody>
+        <tr><td>Athena vs. Redshift</td><td><b>Athena</b>: serverless SQL on files sitting in S3; pay per query; ad-hoc</td><td><b>Redshift</b>: a data warehouse you load data into; heavy, repeated analytics and BI</td></tr>
+        <tr><td>Redshift vs. RDS</td><td><b>Redshift</b>: a database for analytics over huge history (OLAP)</td><td><b>RDS</b>: a database for the app's day-to-day transactions (OLTP)</td></tr>
+        <tr><td>EMR vs. Glue</td><td><b>EMR</b>: clusters you size for big Hadoop/Spark jobs</td><td><b>Glue</b>: serverless ETL; no clusters to manage</td></tr>
+        <tr><td>Kinesis vs. Glue</td><td><b>Kinesis</b>: moves data <em>as it happens</em> (streaming)</td><td><b>Glue</b>: transforms data in batches or streams and catalogs it</td></tr>
+        <tr><td>OpenSearch vs. Athena</td><td><b>OpenSearch</b>: full-text search and live log dashboards</td><td><b>Athena</b>: SQL questions over files in S3</td></tr>
+        <tr><td>Quick Sight vs. CloudWatch dashboards</td><td><b>Quick Sight</b>: business data for business users</td><td><b>CloudWatch</b>: operational metrics for engineers</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; Keyword &#x2192; service</span>
+    <h2>If the question says&#x2026;</h2>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the answers. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>In the kitchen</th></tr></thead>
+      <tbody>
+        <tr><td>Analyze website clickstream data in real time</td><td class="svc"><span class="ans">Amazon Kinesis</span></td><td class="an">Conveyor belt</td></tr>
+        <tr><td>Ingest IoT sensor readings continuously as they arrive</td><td class="svc"><span class="ans">Amazon Kinesis</span></td><td class="an">Conveyor belt</td></tr>
+        <tr><td>Run occasional SQL queries on log files stored in S3 without managing servers</td><td class="svc"><span class="ans">Amazon Athena</span></td><td class="an">Taste test</td></tr>
+        <tr><td>Build a serverless ETL job to clean data and load it into a data lake</td><td class="svc"><span class="ans">AWS Glue</span></td><td class="an">Prep cook</td></tr>
+        <tr><td>Keep a central catalog of datasets and their schemas</td><td class="svc"><span class="ans">AWS Glue Data Catalog</span></td><td class="an">Pantry label list</td></tr>
+        <tr><td>Which database service is a petabyte-scale data warehouse?</td><td class="svc"><span class="ans">Amazon Redshift</span></td><td class="an">Data warehouse</td></tr>
+        <tr><td>Run complex SQL analytics and BI reports over petabytes of structured data</td><td class="svc"><span class="ans">Amazon Redshift</span></td><td class="an">Data warehouse</td></tr>
+        <tr><td>Process huge datasets with Apache Spark or Hadoop</td><td class="svc"><span class="ans">Amazon EMR</span></td><td class="an">Big-data factory</td></tr>
+        <tr><td>Search and analyze application logs; replace a self-managed Elasticsearch cluster</td><td class="svc"><span class="ans">Amazon OpenSearch Service</span></td><td class="an">Search engine</td></tr>
+        <tr><td>Give business users interactive dashboards of sales data</td><td class="svc"><span class="ans">AWS Quick Sight</span></td><td class="an">Plated dish</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/athena/latest/ug/what-is.html">Athena</a> &#xB7; <a href="https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html">EMR</a> &#xB7; <a href="https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html">Glue</a> &#xB7; <a href="https://docs.aws.amazon.com/streams/latest/dev/introduction.html">Kinesis Data Streams</a> &#xB7; <a href="https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html">OpenSearch Service</a> &#xB7; <a href="https://docs.aws.amazon.com/quick/latest/userguide/what-is.html">AWS Quick (Quick Sight)</a> &#xB7; <a href="https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html">Redshift</a> &#xB7; <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/clf-02-in-scope-services.html">CLF-C02 in-scope services</a></span>
+  <span>The kitchen analogies are memory aids, not official definitions.</span>
+</footer>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.ans');if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');});
+  document.addEventListener('keydown',function(e){var t=e.target;if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}});
+})();
+</script>
+</body>
+</html>

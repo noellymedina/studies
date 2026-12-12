@@ -1,0 +1,465 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cloud Migration 7 Rs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-guide system as the network guide; moving-house diagram, then cards and quiz tables. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --stay:#6B7785; --stay-soft:#E7EBEF;
+  --move:#1D5C8C; --move-soft:#DCE8F2;
+  --change:#2E7D4F; --change-soft:#E1F1E7;
+  --swap:#9A5F0E; --swap-soft:#F6EBD9;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --stay:#9AA7B4; --stay-soft:#222D38;
+  --move:#74B2E0; --move-soft:#1A3247;
+  --change:#64C28A; --change-soft:#17301F;
+  --swap:#E3AA52; --swap-soft:#33260F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --stay:#9AA7B4; --stay-soft:#222D38;
+  --move:#74B2E0; --move-soft:#1A3247;
+  --change:#64C28A; --change-soft:#17301F;
+  --swap:#E3AA52; --swap-soft:#33260F; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:28px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);background:var(--surface)}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.plan svg{display:block;min-width:820px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--ink)}
+svg .t-title{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .t-r{font-family:var(--f-display);font-weight:700;font-size:16px}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .zone{fill:var(--bg);stroke:var(--line)}
+svg .cloudz{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .app{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+svg .app-m{fill:var(--change-soft);stroke:var(--change);stroke-width:1.5}
+svg .app-s{fill:var(--swap-soft);stroke:var(--swap);stroke-width:1.5}
+svg .grp{fill:none;stroke:var(--move);stroke-width:1.5;stroke-dasharray:4 3}
+svg .lane{stroke:var(--line);stroke-width:1}
+svg .a-stay{stroke:var(--stay);stroke-width:2.5;fill:none}
+svg .a-move{stroke:var(--move);stroke-width:2.5;fill:none}
+svg .a-change{stroke:var(--change);stroke-width:2.5;fill:none}
+svg .a-swap{stroke:var(--swap);stroke-width:2.5;fill:none;stroke-dasharray:7 5}
+svg .f-stay{fill:var(--stay)} svg .f-move{fill:var(--move)} svg .f-change{fill:var(--change)} svg .f-swap{fill:var(--swap)}
+svg .x{stroke:var(--swap);stroke-width:2.5}
+svg .ico{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+svg .ico-l{stroke:var(--ink);stroke-width:1.5;fill:none}
+
+.key{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.k{background:var(--surface);border:1px solid var(--line);border-left-width:4px;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.k.stay{border-left-color:var(--stay)} .k.move{border-left-color:var(--move)} .k.change{border-left-color:var(--change)} .k.swap{border-left-color:var(--swap)}
+.k .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.k b{font-family:var(--f-display);font-size:19px}
+.k .aka{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.k .an{font-size:13.5px;color:var(--accent);font-weight:600}
+.k p{font-size:13.5px;color:var(--muted)}
+.k .clue{font-size:13px;color:var(--ink)}
+.k .clue span{font-family:var(--f-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:6px}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+</style>
+
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><a href="security-tools.html">4 &#xB7; Security tools</a><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><span aria-current="page">7 &#xB7; Migration (7 Rs)</span><a href="ai-services.html">8 &#xB7; AI services</a><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 &amp; Cloud Digital Leader</span>
+  <h1>Migration is moving house</h1>
+  <p class="lead">For every app in the old house you make one decision: throw it out, leave it, carry it as is, adjust it, replace it, or rebuild it. Those decisions are the 7 Rs.</p>
+  <div class="chips"><span class="chip">AWS Cloud Practitioner &#xB7; Task 1.3</span><span class="chip">Google CDL &#xB7; Section 4.1</span></div>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; The picture</span>
+    <h2>Seven ways out of the old house</h2>
+  </div>
+  <div class="plan" role="img" aria-label="Diagram showing the 7 migration strategies as seven lanes from an on-premises house to a cloud building">
+  <svg viewBox="0 0 960 640" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="mS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-stay"/></marker>
+      <marker id="mM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-move"/></marker>
+      <marker id="mC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-change"/></marker>
+      <marker id="mW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-swap"/></marker>
+    </defs>
+
+    <!-- zones -->
+    <rect x="10" y="20" width="200" height="600" rx="6" class="zone"/>
+    <text x="110" y="46" text-anchor="middle" class="t-title">Old house</text>
+    <text x="110" y="63" text-anchor="middle" class="t-sub">on-premises datacenter</text>
+    <rect x="750" y="20" width="200" height="600" rx="6" class="cloudz"/>
+    <text x="850" y="46" text-anchor="middle" class="t-title">New building</text>
+    <text x="850" y="63" text-anchor="middle" class="t-sub">the cloud</text>
+
+    <!-- lane separators -->
+    <line x1="10" y1="157" x2="950" y2="157" class="lane"/>
+    <line x1="10" y1="233" x2="950" y2="233" class="lane"/>
+    <line x1="10" y1="309" x2="950" y2="309" class="lane"/>
+    <line x1="10" y1="385" x2="950" y2="385" class="lane"/>
+    <line x1="10" y1="461" x2="950" y2="461" class="lane"/>
+    <line x1="10" y1="537" x2="950" y2="537" class="lane"/>
+
+    <!-- 1 Retire (cy 118) -->
+    <rect x="130" y="106" width="40" height="24" rx="3" class="app"/><text x="150" y="122" text-anchor="middle" class="t-sub">app</text>
+    <path d="M172 118 H520" class="a-stay" marker-end="url(#mS)"/>
+    <text x="250" y="108" class="t-r">Retire</text>
+    <text x="250" y="140" class="t-sub">throw it out: shut it down, nobody needs it</text>
+    <g transform="translate(530 100)">
+      <path d="M2 8 H34" class="ico-l"/><path d="M12 8 V3 H24 V8" class="ico-l"/>
+      <path d="M6 10 L9 36 H27 L30 10 Z" class="ico"/>
+      <path d="M14 15 V31 M22 15 V31" class="ico-l"/>
+    </g>
+
+    <!-- 2 Retain (cy 195) -->
+    <rect x="130" y="183" width="40" height="24" rx="3" class="app"/><text x="150" y="199" text-anchor="middle" class="t-sub">app</text>
+    <path d="M172 189 C 225 160, 225 230, 178 203" class="a-stay" marker-end="url(#mS)"/>
+    <text x="250" y="185" class="t-r">Retain</text>
+    <text x="250" y="217" class="t-sub">leave it in the old house for now; maybe later</text>
+
+    <!-- 3 Rehost (cy 271) -->
+    <rect x="130" y="259" width="40" height="24" rx="3" class="app"/><text x="150" y="275" text-anchor="middle" class="t-sub">app</text>
+    <path d="M172 271 H782" class="a-move" marker-end="url(#mM)"/>
+    <text x="250" y="261" class="t-r">Rehost</text>
+    <text x="250" y="293" class="t-sub">lift and shift: carry the sofa over exactly as it is</text>
+    <rect x="800" y="259" width="40" height="24" rx="3" class="app"/><text x="820" y="275" text-anchor="middle" class="t-sub">app</text>
+
+    <!-- 4 Relocate (cy 347) -->
+    <rect x="96" y="328" width="108" height="38" rx="4" class="grp"/>
+    <rect x="104" y="335" width="28" height="24" rx="3" class="app"/>
+    <rect x="136" y="335" width="28" height="24" rx="3" class="app"/>
+    <rect x="168" y="335" width="28" height="24" rx="3" class="app"/>
+    <path d="M206 347 H782" class="a-move" marker-end="url(#mM)"/>
+    <text x="250" y="337" class="t-r">Relocate</text>
+    <text x="250" y="369" class="t-sub">tow the whole furnished trailer: same platform, now in the cloud</text>
+    <rect x="796" y="328" width="108" height="38" rx="4" class="grp"/>
+    <rect x="804" y="335" width="28" height="24" rx="3" class="app"/>
+    <rect x="836" y="335" width="28" height="24" rx="3" class="app"/>
+    <rect x="868" y="335" width="28" height="24" rx="3" class="app"/>
+
+    <!-- 5 Replatform (cy 423) -->
+    <rect x="130" y="411" width="40" height="24" rx="3" class="app"/><text x="150" y="427" text-anchor="middle" class="t-sub">app</text>
+    <path d="M172 423 H782" class="a-change" marker-end="url(#mC)"/>
+    <text x="250" y="413" class="t-r">Replatform</text>
+    <text x="250" y="445" class="t-sub">move it, but swap your own boiler for the building's central heating</text>
+    <g transform="translate(640 405)">
+      <circle cx="18" cy="18" r="16" class="ico"/>
+      <path d="M11 25 L21 15 M19 10 a5 5 0 1 0 7 7" class="ico-l"/>
+    </g>
+    <rect x="800" y="411" width="40" height="24" rx="3" class="app-m"/><text x="820" y="427" text-anchor="middle" class="t-sub">app</text>
+    <text x="848" y="427" class="t-sub">+ managed</text>
+
+    <!-- 6 Repurchase (cy 499) -->
+    <rect x="130" y="487" width="40" height="24" rx="3" class="app"/><text x="150" y="503" text-anchor="middle" class="t-sub">app</text>
+    <path d="M128 485 L172 513 M172 485 L128 513" class="x"/>
+    <path d="M176 499 H782" class="a-swap" marker-end="url(#mW)"/>
+    <text x="250" y="489" class="t-r">Repurchase</text>
+    <text x="250" y="521" class="t-sub">sell the DVDs, subscribe to streaming: buy a SaaS product instead</text>
+    <rect x="796" y="485" width="70" height="28" rx="14" class="app-s"/><text x="831" y="503" text-anchor="middle" class="t-sub">SaaS</text>
+
+    <!-- 7 Refactor (cy 575) -->
+    <rect x="130" y="563" width="40" height="24" rx="3" class="app"/><text x="150" y="579" text-anchor="middle" class="t-sub">app</text>
+    <path d="M172 575 H782" class="a-change" marker-end="url(#mC)"/>
+    <text x="250" y="565" class="t-r">Refactor / Re-architect</text>
+    <text x="250" y="597" class="t-sub">rebuild the furniture to fit the new place: cloud-native design</text>
+    <rect x="796" y="556" width="22" height="16" rx="2" class="app-m"/>
+    <rect x="826" y="556" width="22" height="16" rx="2" class="app-m"/>
+    <rect x="856" y="556" width="22" height="16" rx="2" class="app-m"/>
+    <rect x="811" y="580" width="22" height="16" rx="2" class="app-m"/>
+    <rect x="841" y="580" width="22" height="16" rx="2" class="app-m"/>
+    <text x="886" y="572" class="t-sub">micro-</text>
+    <text x="886" y="586" class="t-sub">services</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--stay)"></i>Doesn't move</span>
+    <span><i style="background:var(--move)"></i>Moves without changes</span>
+    <span><i style="background:var(--change)"></i>Moves and changes</span>
+    <span><i style="background:var(--swap)"></i>Replaced by another product</span>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; One card per R</span>
+    <h2>What each one means, and how the exam hints at it</h2>
+  </div>
+  <div class="key">
+    <div class="k stay"><div class="top"><b>Retire</b><span class="aka">decommission</span></div>
+      <span class="an">Throw it out</span>
+      <p>Shut down apps with no business value. Removes hosting cost and the risk of unsupported software.</p>
+      <div class="clue"><span>clue</span>"no longer used", "zombie / idle app", "decommission"</div></div>
+    <div class="k stay"><div class="top"><b>Retain</b><span class="aka">revisit</span></div>
+      <span class="an">Leave it in the old house</span>
+      <p>Keep it on-premises for now: compliance or data residency, special hardware, recent upgrade, or not ready yet.</p>
+      <div class="clue"><span>clue</span>"must stay on-premises", "not ready to migrate", "data residency"</div></div>
+    <div class="k move"><div class="top"><b>Rehost</b><span class="aka">lift and shift</span></div>
+      <span class="an">Carry the sofa as is</span>
+      <p>Move the app to the cloud with no changes, usually onto EC2. Fast and good for large migrations; optimize later.</p>
+      <div class="clue"><span>clue</span>"no changes to the application", "migrate quickly"</div></div>
+    <div class="k move"><div class="top"><b>Relocate</b><span class="aka">hypervisor-level lift and shift</span></div>
+      <span class="an">Tow the whole trailer</span>
+      <p>Move many servers at once to a cloud version of the same platform, such as a VMware environment to a VMware service on AWS. No new hardware, no rewrites.</p>
+      <div class="clue"><span>clue</span>"VMware", "move servers in bulk", "keep existing operations"</div></div>
+    <div class="k change"><div class="top"><b>Replatform</b><span class="aka">lift, tinker and shift</span></div>
+      <span class="an">Move it, plus a small upgrade</span>
+      <p>Move with a few optimizations but no redesign. Classic example: your own SQL Server database becomes Amazon RDS.</p>
+      <div class="clue"><span>clue</span>"move to a managed service", "minor changes", "reduce admin work"</div></div>
+    <div class="k swap"><div class="top"><b>Repurchase</b><span class="aka">drop and shop</span></div>
+      <span class="an">Buy a new one instead</span>
+      <p>Replace the app with a different product, usually SaaS. Example: an on-premises CRM replaced by a cloud CRM subscription.</p>
+      <div class="clue"><span>clue</span>"SaaS", "switch to a different product", "change the licensing model"</div></div>
+    <div class="k change"><div class="top"><b>Refactor / Re-architect</b><span class="aka">most complex</span></div>
+      <span class="an">Rebuild to fit the new place</span>
+      <p>Redesign the app with cloud-native features (serverless, microservices) for agility and scale. The most costly and complex R.</p>
+      <div class="clue"><span>clue</span>"cloud-native", "break the monolith", "serverless", "new features faster"</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; Practice</span>
+    <h2>Which R is it?</h2>
+    <p class="lead">Scenarios written in exam style. Turn on quiz mode and answer before you reveal.</p>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Tap a blurred answer to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Scenario</th><th>Answer</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>A company moves its VMs to Amazon EC2 without changing any code, to exit the datacenter fast.</td><td class="svc"><span class="ans">Rehost</span></td><td class="an">No changes at all</td></tr>
+        <tr><td>A self-managed MySQL server is moved to Amazon RDS for MySQL; the application stays the same.</td><td class="svc"><span class="ans">Replatform</span></td><td class="an">One optimization: a managed database</td></tr>
+        <tr><td>An on-premises email server is replaced by a cloud email subscription.</td><td class="svc"><span class="ans">Repurchase</span></td><td class="an">Different product, SaaS</td></tr>
+        <tr><td>A monolith is rebuilt as microservices on AWS Lambda to release features faster.</td><td class="svc"><span class="ans">Refactor</span></td><td class="an">Redesigned, cloud-native</td></tr>
+        <tr><td>An internal reporting tool has had no users in the last 90 days.</td><td class="svc"><span class="ans">Retire</span></td><td class="an">No business value</td></tr>
+        <tr><td>A factory app depends on special hardware with no cloud equivalent.</td><td class="svc"><span class="ans">Retain</span></td><td class="an">Can't move yet</td></tr>
+        <tr><td>Hundreds of VMware VMs are moved in bulk to a VMware-based service on AWS, keeping the same tools.</td><td class="svc"><span class="ans">Relocate</span></td><td class="an">Same platform, moved whole</td></tr>
+        <tr><td>Patient data must stay in the country, so the app stays on-premises this year.</td><td class="svc"><span class="ans">Retain</span></td><td class="an">Compliance / data residency</td></tr>
+        <tr><td>A Windows app is moved to the cloud and switched to Linux to cut license costs, with no redesign.</td><td class="svc"><span class="ans">Replatform</span></td><td class="an">Small optimization, not a rebuild</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div class="hook"><b>Rehost vs. Replatform.</b> Zero changes &#x2192; Rehost. Any small optimization, like a managed database &#x2192; Replatform.</div>
+    <div class="hook"><b>Replatform vs. Refactor.</b> Same architecture with tweaks &#x2192; Replatform. New architecture (serverless, microservices) &#x2192; Refactor.</div>
+    <div class="hook"><b>Repurchase = different product.</b> If the word "SaaS" or "subscription" appears, it is almost always Repurchase.</div>
+    <div class="hook"><b>Retire vs. Retain.</b> Retire is gone for good. Retain stays where it is and can be revisited later.</div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; The moving company</span>
+    <h2>AWS migration and transfer services</h2>
+    <p class="lead">The 7 Rs are the decisions. These services are the people and trucks that carry them out: plan the move, move the things, ship the boxes, and keep a checklist of it all.</p>
+  </div>
+  <div class="plan" role="img" aria-label="Migration services as a house move. Across the top, Migration Hub is the moving checklist that tracks everything. Plan the move: Migration Evaluator builds the business case; Application Discovery Service inventories servers and dependencies. Move the things: Application Migration Service, now AWS Transform MGN, moves whole servers; DMS moves databases with minimal downtime; SCT converts the schema to a new engine. Ship the boxes: the Snow family ships physical storage devices; DataSync copies data over the network.">
+  <svg viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="mv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="f-move"/></marker></defs>
+    <rect x="20" y="14" width="920" height="60" rx="6" style="fill:var(--stay-soft);stroke:var(--stay);stroke-width:1.5;stroke-dasharray:6 4"/>
+    <text x="36" y="38" class="t-title">Migration Hub = the moving checklist on the fridge</text>
+    <text x="36" y="58" class="t-sub">tracks every server and database migration in one place, whatever tool moves it &#xB7; closed to new customers since Nov 7, 2025</text>
+
+    <text x="160" y="102" text-anchor="middle" class="t-sub" style="letter-spacing:.08em">1 &#xB7; PLAN THE MOVE</text>
+    <text x="480" y="102" text-anchor="middle" class="t-sub" style="letter-spacing:.08em">2 &#xB7; MOVE THE THINGS</text>
+    <text x="800" y="102" text-anchor="middle" class="t-sub" style="letter-spacing:.08em">3 &#xB7; SHIP THE BOXES (DATA)</text>
+
+    <rect x="20" y="114" width="280" height="124" rx="6" class="cloudz"/>
+    <text x="34" y="138" class="t-title">Migration Evaluator</text>
+    <text x="34" y="156" class="t-sub" style="fill:var(--accent);font-weight:600">= the appraisal before you move</text>
+    <text x="34" y="176" class="t-sub">Is the move worth it? Builds the business</text>
+    <text x="34" y="192" class="t-sub">case and projected cloud cost, including</text>
+    <text x="34" y="208" class="t-sub">license options (bring your own or included).</text>
+
+    <rect x="20" y="252" width="280" height="150" rx="6" class="cloudz"/>
+    <text x="34" y="276" class="t-title">Application Discovery Service</text>
+    <text x="34" y="294" class="t-sub" style="fill:var(--accent);font-weight:600">= the walk-through inventory</text>
+    <text x="34" y="314" class="t-sub">Lists your on-premises servers, their specs,</text>
+    <text x="34" y="330" class="t-sub">usage and which ones talk to each other</text>
+    <text x="34" y="346" class="t-sub">(with an agent or agentless).</text>
+    <text x="34" y="380" class="t-sub" style="fill:var(--swap);font-weight:600">closed to new customers &#x2192; AWS Transform</text>
+
+    <path d="M300 176 H326" class="a-move" marker-end="url(#mv)"/>
+    <path d="M300 300 H326" class="a-move" marker-end="url(#mv)"/>
+
+    <rect x="330" y="114" width="300" height="124" rx="6" style="fill:var(--move-soft);stroke:var(--move);stroke-width:1.5"/>
+    <text x="344" y="138" class="t-title">Application Migration Service</text>
+    <text x="344" y="154" class="t-sub">(now named AWS Transform MGN)</text>
+    <text x="344" y="172" class="t-sub" style="fill:var(--move);font-weight:600">= the moving truck for whole servers</text>
+    <text x="344" y="192" class="t-sub">Copies servers block by block, keeps them in</text>
+    <text x="344" y="208" class="t-sub">sync, then cuts over in minutes. The Rehost</text>
+    <text x="344" y="224" class="t-sub">(lift-and-shift) tool.</text>
+
+    <rect x="330" y="252" width="300" height="88" rx="6" class="app-m"/>
+    <text x="344" y="276" class="t-title">Database Migration Service (DMS)</text>
+    <text x="344" y="294" class="t-sub" style="fill:var(--change);font-weight:600">= moving the filing cabinet while still using it</text>
+    <text x="344" y="314" class="t-sub">One-time copy or ongoing sync, so the source</text>
+    <text x="344" y="330" class="t-sub">database keeps working: minimal downtime.</text>
+    <rect x="330" y="346" width="300" height="56" rx="6" style="fill:var(--surface);stroke:var(--change);stroke-width:1.5;stroke-dasharray:5 4"/>
+    <text x="344" y="366" class="t-title" style="font-size:14px">SCT (Schema Conversion Tool)</text>
+    <text x="344" y="382" class="t-sub">relabels the files for a different cabinet:</text>
+    <text x="344" y="396" class="t-sub">converts the schema to a new engine</text>
+
+    <rect x="660" y="114" width="280" height="164" rx="6" class="app-s"/>
+    <text x="674" y="138" class="t-title">Snow family (Snowball Edge)</text>
+    <text x="674" y="156" class="t-sub" style="fill:var(--swap);font-weight:600">= shipping boxes of data by truck</text>
+    <text x="674" y="176" class="t-sub">AWS ships you a rugged storage device; you</text>
+    <text x="674" y="192" class="t-sub">load your data and ship it back. For huge</text>
+    <text x="674" y="208" class="t-sub">data sets or slow, remote or no internet.</text>
+    <text x="674" y="240" class="t-sub" style="fill:var(--swap);font-weight:600">Snowball Edge: no new customers.</text>
+    <text x="674" y="256" class="t-sub" style="fill:var(--swap);font-weight:600">Snowcone: no longer in AWS's docs.</text>
+
+    <rect x="660" y="292" width="280" height="110" rx="6" style="fill:var(--surface);stroke:var(--move);stroke-width:1.5"/>
+    <text x="674" y="316" class="t-title">AWS DataSync (the alternative)</text>
+    <text x="674" y="334" class="t-sub" style="fill:var(--move);font-weight:600">= the high-speed courier over the network</text>
+    <text x="674" y="354" class="t-sub">Copies files and objects online into S3, EFS</text>
+    <text x="674" y="370" class="t-sub">or FSx, encrypted and integrity-checked.</text>
+  </svg>
+  </div>
+
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Service</th><th>In the move</th><th>Exam clue</th><th>Status (Dec 2026)</th></tr></thead>
+      <tbody>
+        <tr><td class="svc">Migration Evaluator</td><td class="an">Appraisal / business case</td><td>"build a business case", "projected cost of migrating"</td><td class="an">Available</td></tr>
+        <tr><td class="svc">Application Discovery Service</td><td class="an">Walk-through inventory</td><td>"discover on-premises servers", "usage and dependencies before migrating"</td><td class="an">No new customers; AWS Transform instead</td></tr>
+        <tr><td class="svc">Migration Hub</td><td class="an">Checklist on the fridge</td><td>"track migration progress in one place"</td><td class="an">No new customers since Nov 7, 2025</td></tr>
+        <tr><td class="svc">Application Migration Service</td><td class="an">Truck for whole servers</td><td>"lift-and-shift servers", "rehost", "minimal downtime cutover"</td><td class="an">Available, now named AWS Transform MGN</td></tr>
+        <tr><td class="svc">DMS</td><td class="an">Moving the cabinet while in use</td><td>"migrate a database", "source stays operational", "ongoing replication"</td><td class="an">Available</td></tr>
+        <tr><td class="svc">SCT</td><td class="an">Relabelling files for a new cabinet</td><td>"different database engine", "convert the schema" (e.g. Oracle to PostgreSQL)</td><td class="an">Available; DMS Schema Conversion does the same in the console</td></tr>
+        <tr><td class="svc">Snow family</td><td class="an">Shipping boxes by truck</td><td>"petabytes", "limited or no internet", "physical device"</td><td class="an">Snowball Edge: no new customers</td></tr>
+        <tr><td class="svc">DataSync</td><td class="an">High-speed courier</td><td>"copy files online to S3 / EFS / FSx", "automate data transfer"</td><td class="an">Available</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div class="hook"><b>Exam vs. reality.</b> The CLF-C02 in-scope list still includes Application Discovery Service, Application Migration Service, DMS, Migration Evaluator, Migration Hub and SCT, so learn them even though some no longer accept new customers. The Snow family isn't on that list.</div>
+    <div class="hook"><b>DMS vs. SCT.</b> Same engine (MySQL to MySQL) &#x2192; DMS alone. Different engine (Oracle to Aurora PostgreSQL) &#x2192; SCT converts the schema first, then DMS moves the data.</div>
+  </div>
+
+  <h3>Which service?</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Scenario</th><th>Answer</th><th>In the move</th></tr></thead>
+      <tbody>
+        <tr><td>Leadership wants a data-driven business case and cost estimate before deciding to migrate</td><td class="svc"><span class="ans">Migration Evaluator</span></td><td class="an">Appraisal</td></tr>
+        <tr><td>Collect server specs, utilization and dependencies from the on-premises data center</td><td class="svc"><span class="ans">Application Discovery Service</span></td><td class="an">Walk-through inventory</td></tr>
+        <tr><td>See the status of all application migrations in a single dashboard</td><td class="svc"><span class="ans">Migration Hub</span></td><td class="an">Checklist on the fridge</td></tr>
+        <tr><td>Rehost hundreds of physical and virtual servers on AWS with minimal downtime</td><td class="svc"><span class="ans">Application Migration Service</span></td><td class="an">Truck for whole servers</td></tr>
+        <tr><td>Move an on-premises PostgreSQL database to Amazon RDS while it keeps serving users</td><td class="svc"><span class="ans">DMS</span></td><td class="an">Moving the cabinet while in use</td></tr>
+        <tr><td>Convert an Oracle schema so it runs on Amazon Aurora PostgreSQL</td><td class="svc"><span class="ans">SCT (or DMS Schema Conversion)</span></td><td class="an">Relabelling the files</td></tr>
+        <tr><td>Move 500 TB from a site with a slow internet link</td><td class="svc"><span class="ans">Snow family (physical device)</span></td><td class="an">Shipping boxes by truck</td></tr>
+        <tr><td>Automatically copy files from an on-premises NFS share to Amazon S3 over the network</td><td class="svc"><span class="ans">AWS DataSync</span></td><td class="an">High-speed courier</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">5 &#xB7; Google's version</span>
+    <h2>Cloud Digital Leader uses a slightly different list</h2>
+    <p class="lead">The CDL exam guide (section 4.1) lists these terms. It has no Relocate or Repurchase, and it adds Reimagine.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Google term (CDL guide)</th><th>Nickname</th><th>AWS 7 Rs</th></tr></thead>
+      <tbody>
+        <tr><td class="svc">Retire</td><td class="an">&#x2014;</td><td>Retire</td></tr>
+        <tr><td class="svc">Retain</td><td class="an">&#x2014;</td><td>Retain</td></tr>
+        <tr><td class="svc">Rehost</td><td class="an">lift and shift</td><td>Rehost</td></tr>
+        <tr><td class="svc">Replatform</td><td class="an">move and improve</td><td>Replatform</td></tr>
+        <tr><td class="svc">Refactor</td><td class="an">&#x2014;</td><td>Refactor / Re-architect</td></tr>
+        <tr><td class="svc">Reimagine</td><td class="an">&#x2014;</td><td>No direct equivalent; rethinking the solution from scratch</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>Remember the nicknames.</b> AWS says "lift, tinker and shift" for Replatform; Google says "move and improve". Both mean the same thing.</div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html">AWS Prescriptive Guidance: About the migration strategies</a> &#xB7; <a href="https://docs.aws.amazon.com/wellarchitected/latest/migration-lens/definitions.html">AWS Migration Lens: Definitions</a> &#xB7; <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain1.html">CLF-C02 exam guide, Domain 1</a> &#xB7; <a href="https://services.google.com/fh/files/misc/cloud_digital_leader_exam_guide_english.pdf">Cloud Digital Leader exam guide (Aug 2026)</a> &#xB7; <a href="https://aws.amazon.com/migration-evaluator/">Migration Evaluator</a> &#xB7; <a href="https://docs.aws.amazon.com/application-discovery/latest/userguide/what-is-appdiscovery.html">Application Discovery Service</a> &#xB7; <a href="https://docs.aws.amazon.com/migrationhub/latest/ug/whatishub.html">Migration Hub</a> &#xB7; <a href="https://docs.aws.amazon.com/mgn/latest/ug/what-is-mgn.html">AWS Transform MGN</a> &#xB7; <a href="https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html">AWS DMS</a> &#xB7; <a href="https://docs.aws.amazon.com/snowball/latest/developer-guide/whatisedge.html">Snowball Edge</a> &#xB7; <a href="https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html">AWS DataSync</a></span>
+  <span>The moving-house analogies are memory aids, not official definitions. Practice scenarios are written for study, not taken from the exams.</span>
+</footer>
+</div>
+
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('.ans');
+    if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target;
+    if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}
+  });
+})();
+</script>
+
+</body></html>

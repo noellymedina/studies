@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Application Integration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-column system; four strategies as four ways to be ready if your house burns down. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A; --waf-soft:#F7E2DC;
+  --violet:#6A4FA3; --violet-soft:#ECE6F6;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.fig svg{display:block;min-width:800px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--ink)}
+svg .t-title{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .t-lbl{font-size:12.5px;font-weight:600}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .t-mono{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+svg .axis{stroke:var(--ink);stroke-width:2;fill:none}
+svg .ar{fill:var(--ink)}
+svg .reg{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+svg .srv-on{fill:var(--public);}
+svg .srv-small{fill:var(--public);opacity:.55}
+svg .srv-off{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 2}
+svg .db{fill:var(--accent)}
+svg .bk{fill:var(--private)}
+svg .fire{fill:var(--waf)}
+svg .rpo{fill:var(--waf-soft);stroke:var(--waf)}
+svg .rto{fill:var(--accent-soft);stroke:var(--accent)}
+svg .disaster{stroke:var(--waf);stroke-width:3}
+
+.ladder-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px;min-width:740px}
+.temp{grid-column:1/-1;height:10px;border-radius:5px;background:linear-gradient(to right,var(--private),var(--public),var(--accent),var(--violet))}
+.temp-l{grid-column:1/-1;display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-top:-4px}
+.step{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.step b{font-family:var(--f-display);font-size:18px;line-height:1.2}
+.step .an{font-size:13.5px;color:var(--accent);font-weight:600}
+.step svg{display:block;width:100%;height:auto;background:var(--bg);border-radius:6px}
+.step .k{display:flex;flex-direction:column;gap:1px;font-size:13px}
+.step .k span:first-child{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dots{font-family:var(--f-mono);letter-spacing:2px}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:700px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.cmp td:first-child{font-weight:600;white-space:nowrap}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card b{font-family:var(--f-display);font-size:17px}
+.card p{font-size:14px;color:var(--muted)}
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.c{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.c b{font-family:var(--f-display);font-size:18px}
+.c .an{font-size:14px;font-weight:600;color:var(--accent)}
+.c p{font-size:14px;color:var(--muted)}
+.c .clue{font-family:var(--f-mono);font-size:11.5px;color:var(--accent);border-top:1px dashed var(--line);padding-top:8px}
+.c.build{border-left-color:var(--ink)} .c.build .an,.c.build .clue{color:var(--ink)}
+.c.q{border-left-color:var(--violet)} .c.q .an,.c.q .clue{color:var(--violet)}
+.c.br{border-left-color:var(--private)} .c.br .an,.c.br .clue{color:var(--private)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.chain .n{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);font-size:13.5px}
+.chain .n b{font-family:var(--f-display);display:block;font-size:15px}
+.chain .ar{color:var(--accent);font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><a href="security-tools.html">4 &#xB7; Security tools</a><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><a href="ai-services.html">8 &#xB7; AI services</a><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><span aria-current="page">11 &#xB7; App integration</span></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 &#xB7; Application Integration</span>
+  <h1>How the parts of an app talk to each other</h1>
+  <p class="lead">Inside an office building, people don&#x2019;t walk to every desk to pass a message. They use the loudspeaker (SNS), an inbox tray (SQS), a dispatcher who follows a rulebook (EventBridge) and a recipe card for multi-step jobs (Step Functions). These four services let the parts of an app work together without depending on each other directly.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; SNS vs. SQS</span>
+    <h2>The loudspeaker and the inbox tray</h2>
+  </div>
+  <div class="fig" role="img" aria-label="A shop app publishes an order to an SNS topic, the loudspeaker, which pushes it to every subscriber at once: two SQS queues, a Lambda function, email or SMS, and other endpoints. Each SQS queue is an inbox tray where messages wait, 4 days by default and up to 14, until a worker such as EC2 or Lambda pulls them. Together this is the fan-out pattern.">
+    <svg viewBox="0 0 960 420" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="20" y="150" width="150" height="90" rx="6" style="fill:var(--bg);stroke:var(--line);stroke-width:2"/>
+    <text x="32" y="174" class="t-title">Shop app</text>
+    <text x="32" y="194" class="t-sub">a customer places</text>
+    <text x="32" y="209" class="t-sub">an order</text>
+    <text x="32" y="228" class="t-mono">= the publisher</text>
+    <path d="M170 195 H216" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="220" y="120" width="180" height="150" rx="6" style="fill:var(--waf-soft);stroke:var(--waf);stroke-width:2"/>
+    <text x="232" y="146" class="t-title" style="fill:var(--waf)">SNS topic</text>
+    <text x="232" y="166" class="t-lbl">the loudspeaker</text>
+    <text x="232" y="188" class="t-sub">one announcement,</text>
+    <text x="232" y="203" class="t-sub">pushed to every</text>
+    <text x="232" y="218" class="t-sub">subscriber at once</text>
+    <text x="232" y="233" class="t-sub">(pub/sub, fan-out).</text>
+    <text x="232" y="248" class="t-sub">Keeps no copy.</text>
+    <path d="M400 195 L466 62" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="470" y="40" width="200" height="64" rx="6" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+    <text x="482" y="62" class="t-lbl" style="fill:var(--accent)">SQS queue</text>
+    <text x="482" y="80" class="t-sub">orders to fulfil</text>
+    <rect x="560" y="86" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="580" y="86" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="600" y="86" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="620" y="86" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="640" y="86" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <path d="M670 72 H716" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="720" y="46" width="220" height="52" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="732" y="66" class="t-lbl">Worker (EC2, Lambda)</text>
+    <text x="732" y="84" class="t-sub">pulls a message when ready</text>
+    <path d="M400 195 L466 152" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="470" y="130" width="200" height="64" rx="6" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+    <text x="482" y="152" class="t-lbl" style="fill:var(--accent)">SQS queue</text>
+    <text x="482" y="170" class="t-sub">orders to analyze</text>
+    <rect x="560" y="176" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="580" y="176" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="600" y="176" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="620" y="176" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <rect x="640" y="176" width="14" height="10" rx="2" style="fill:var(--accent)"/>
+    <path d="M670 162 H716" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="720" y="136" width="220" height="52" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="732" y="156" class="t-lbl">Worker (EC2, Lambda)</text>
+    <text x="732" y="174" class="t-sub">pulls a message when ready</text>
+    <path d="M400 195 L466 242" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="470" y="224" width="200" height="40" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="482" y="242" class="t-lbl">Lambda</text>
+    <text x="482" y="257" class="t-sub">send a receipt</text>
+    <path d="M400 195 L466 322" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="470" y="304" width="200" height="40" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="482" y="322" class="t-lbl">Email / SMS</text>
+    <text x="482" y="337" class="t-sub">tell the customer</text>
+    <path d="M400 195 L466 392" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="470" y="374" width="300" height="40" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="482" y="392" class="t-lbl">HTTP(S), mobile push, Firehose</text>
+    <text x="482" y="407" class="t-sub">other subscribers</text>
+    <text x="820" y="250" class="t-lbl" style="fill:var(--accent)" text-anchor="middle">SQS = the inbox tray</text>
+    <text x="820" y="268" class="t-sub" text-anchor="middle">messages wait (4 days default,</text>
+    <text x="820" y="283" class="t-sub" text-anchor="middle">up to 14) until a worker pulls them</text>
+    <text x="820" y="298" class="t-sub" text-anchor="middle">if a worker is slow or down,</text>
+    <text x="820" y="313" class="t-sub" text-anchor="middle">nothing is lost</text>
+    <text x="20" y="28" class="t-mono">SNS + SQS together = the "fan-out" pattern: announce once, every team gets its own tray</text>
+    </svg>
+  </div>
+  <div class="two">
+    <div class="hook"><b>Push vs. pull.</b> SNS <em>pushes</em> a message to everyone listening right now and keeps no copy. SQS <em>holds</em> messages until a worker <em>pulls</em> them, so a slow or crashed worker loses nothing.</div>
+    <div class="hook"><b>Better together.</b> Put SQS queues behind an SNS topic and every team gets its own copy to work through at its own pace. AWS calls this the <b>fan-out</b> pattern.</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; EventBridge and Step Functions</span>
+    <h2>The dispatcher and the recipe card</h2>
+  </div>
+  <div class="fig" role="img" aria-label="Left: EventBridge. Events from AWS services, your own apps, SaaS partners and a schedule clock arrive at an event bus, which filters them with rules and delivers them to targets such as Lambda, Step Functions, SQS or SNS. Right: Step Functions runs a recipe of steps: validate order, a choice for orders over 500 dollars that sends them to a manager for approval, charge card with retry on failure, then ship and notify.">
+    <svg viewBox="0 0 960 380" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <text x="20" y="26" class="t-mono">EVENTBRIDGE: the dispatcher with a rulebook</text>
+    <rect x="20" y="44" width="190" height="38" rx="6" style="fill:var(--bg);stroke:var(--line);stroke-width:2"/>
+    <text x="30" y="68" class="t-sub">AWS services (EC2 stopped)</text>
+    <path d="M210 63 L246 160" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="20" y="92" width="190" height="38" rx="6" style="fill:var(--bg);stroke:var(--line);stroke-width:2"/>
+    <text x="30" y="116" class="t-sub">your own apps</text>
+    <path d="M210 111 L246 160" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="20" y="140" width="190" height="38" rx="6" style="fill:var(--bg);stroke:var(--line);stroke-width:2"/>
+    <text x="30" y="164" class="t-sub">SaaS partners</text>
+    <path d="M210 159 L246 160" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="20" y="188" width="190" height="38" rx="6" style="fill:var(--bg);stroke:var(--line);stroke-width:2"/>
+    <text x="30" y="212" class="t-sub">the clock (Scheduler: cron, rate)</text>
+    <path d="M210 207 L246 160" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="250" y="80" width="190" height="170" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:2"/>
+    <text x="262" y="106" class="t-title" style="fill:var(--violet)">Event bus</text>
+    <text x="262" y="128" class="t-sub">receives events,</text>
+    <text x="262" y="144" class="t-sub">filters them with</text>
+    <text x="262" y="160" class="t-sub">rules, can reshape</text>
+    <text x="262" y="176" class="t-sub">them, then delivers</text>
+    <text x="262" y="192" class="t-sub">to targets.</text>
+    <text x="262" y="208" class="t-lbl">"When X happens, do Y"</text>
+    <path d="M440 165 L476 78" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="480" y="60" width="110" height="36" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="492" y="83" class="t-lbl">Lambda</text>
+    <path d="M440 165 L476 130" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="480" y="112" width="110" height="36" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="492" y="135" class="t-lbl">Step Functions</text>
+    <path d="M440 165 L476 182" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="480" y="164" width="110" height="36" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="492" y="187" class="t-lbl">SQS / SNS</text>
+    <path d="M440 165 L476 234" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <rect x="480" y="216" width="110" height="36" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2"/>
+    <text x="492" y="239" class="t-lbl">many more</text>
+    <line x1="620" y1="20" x2="620" y2="360" style="stroke:var(--line);stroke-width:1"/>
+    <text x="640" y="26" class="t-mono">STEP FUNCTIONS: the recipe card</text>
+    <rect x="660" y="70" width="180" height="40" rx="6" style="fill:var(--public-soft);stroke:var(--public);stroke-width:2"/>
+    <text x="672" y="95" class="t-lbl">1 &#xB7; Validate order</text>
+    <rect x="660" y="130" width="180" height="40" rx="6" style="fill:var(--public-soft);stroke:var(--public);stroke-width:2"/>
+    <text x="672" y="155" class="t-lbl">2 &#xB7; Choice: over $500?</text>
+    <rect x="660" y="190" width="180" height="40" rx="6" style="fill:var(--public-soft);stroke:var(--public);stroke-width:2"/>
+    <text x="672" y="215" class="t-lbl">3 &#xB7; Charge card</text>
+    <rect x="660" y="250" width="180" height="40" rx="6" style="fill:var(--public-soft);stroke:var(--public);stroke-width:2"/>
+    <text x="672" y="275" class="t-lbl">4 &#xB7; Ship + notify</text>
+    <path d="M750 110 V128" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M750 170 V188" style="stroke:var(--muted);stroke-width:1.5;fill:none" marker-end="url(#ak)"/>
+    <path d="M840 150 H862" style="stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4" marker-end="url(#ak)"/>
+    <rect x="864" y="130" width="88" height="40" rx="6" style="fill:var(--surface);stroke:var(--line);stroke-width:2;stroke-dasharray:6 4"/>
+    <text x="874" y="147" class="t-sub">manager</text>
+    <text x="874" y="162" class="t-sub">approves</text>
+    <path d="M908 170 V210 H844" style="stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4" marker-end="url(#ak)"/>
+    <path d="M660 200 C 632 200, 632 222, 656 222" style="stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4" marker-end="url(#ak)"/>
+    <text x="642" y="244" class="t-sub" text-anchor="middle">retry</text>
+    <text x="660" y="316" class="t-sub">Runs steps in order, with branches,</text>
+    <text x="660" y="332" class="t-sub">retries and parallel steps. You see</text>
+    <text x="660" y="348" class="t-sub">each step in a visual workflow.</text>
+    </svg>
+  </div>
+  <div class="hook"><b>React vs. orchestrate.</b> EventBridge <em>reacts</em>: "when this happens, send it there." Step Functions <em>orchestrates</em>: "do step 1, then 2, if this then that, retry if it fails." They are often used together: an EventBridge rule starts a Step Functions workflow.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; The four services</span>
+    <h2>What each one does</h2>
+  </div>
+  <div class="cards">
+    <div class="c" style="border-left-color:var(--waf)"><b>Amazon SNS</b><span class="an" style="color:var(--waf)">The loudspeaker</span><p><b>Publish/subscribe</b>. A publisher sends a message to a <b>topic</b>; SNS <b>pushes</b> it to every subscriber: SQS queues, Lambda, HTTP(S), email, SMS, mobile push, Firehose. Used for fan-out and for alerts (for example a CloudWatch alarm).</p><span class="clue" style="color:var(--waf)">"notify", "push", "pub/sub", "fan-out", "email / SMS", "many subscribers"</span></div>
+    <div class="c" style="border-left-color:var(--accent)"><b>Amazon SQS</b><span class="an" style="color:var(--accent)">The inbox tray</span><p>A <b>message queue</b> that <b>decouples</b> parts of an app. Producers drop messages in; consumers <b>pull</b> them when ready, then delete them. Messages are kept 4 days by default (up to 14). <b>Standard</b> queues: at-least-once delivery. <b>FIFO</b> queues: exactly-once processing, in order.</p><span class="clue" style="color:var(--accent)">"decouple", "queue", "buffer", "pull", "absorb spikes", "loosely coupled"</span></div>
+    <div class="c" style="border-left-color:var(--violet)"><b>Amazon EventBridge</b><span class="an" style="color:var(--violet)">The dispatcher with a rulebook</span><p>A serverless <b>event bus</b>. Takes events from AWS services, your apps and SaaS partners, filters them with <b>rules</b> and sends them to targets. <b>EventBridge Scheduler</b> runs tasks on a cron or rate schedule.</p><span class="clue" style="color:var(--violet)">"event-driven", "when X happens do Y", "react to AWS events", "SaaS events", "schedule"</span></div>
+    <div class="c" style="border-left-color:var(--public)"><b>AWS Step Functions</b><span class="an" style="color:var(--public)">The recipe card</span><p>Builds <b>workflows</b> (state machines) that <b>orchestrate</b> several services in order, with choices, retries, parallel steps and human approval. Shown as a visual diagram.</p><span class="clue" style="color:var(--public)">"orchestrate", "workflow", "sequence of steps", "state machine", "visual"</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; The pairs people mix up</span>
+    <h2>Side by side</h2>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th>Pair</th><th>First one</th><th>Second one</th></tr></thead>
+      <tbody>
+        <tr><td>SNS vs. SQS</td><td><b>SNS</b>: push, one message to many subscribers, nothing stored</td><td><b>SQS</b>: pull, messages wait in a queue (up to 14 days) for a consumer</td></tr>
+        <tr><td>SQS Standard vs. FIFO</td><td><b>Standard</b>: at-least-once delivery (a message can arrive twice)</td><td><b>FIFO</b>: first in, first out, exactly-once processing</td></tr>
+        <tr><td>SNS vs. EventBridge</td><td><b>SNS</b>: send a message to subscribers of a topic, including people (email, SMS)</td><td><b>EventBridge</b>: route events from AWS, apps and SaaS by rules, plus schedules</td></tr>
+        <tr><td>EventBridge vs. Step Functions</td><td><b>EventBridge</b>: reacts to one event and routes it</td><td><b>Step Functions</b>: runs a multi-step workflow in order</td></tr>
+        <tr><td>SQS vs. Kinesis</td><td><b>SQS</b>: work items for workers to process and delete</td><td><b>Kinesis</b>: a real-time stream of data for analytics (page 9)</td></tr>
+        <tr><td>SQS/SNS vs. Amazon MQ</td><td><b>SQS/SNS</b>: recommended for new apps</td><td><b>Amazon MQ</b>: for moving apps that already use brokers like ActiveMQ or RabbitMQ</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">5 &#xB7; Keyword &#x2192; service</span>
+    <h2>If the question says&#x2026;</h2>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the answers. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>In the office</th></tr></thead>
+      <tbody>
+        <tr><td>Send an email and an SMS to the operations team when a CloudWatch alarm fires</td><td class="svc"><span class="ans">Amazon SNS</span></td><td class="an">Loudspeaker</td></tr>
+        <tr><td>Decouple a web front end from a slow order-processing back end</td><td class="svc"><span class="ans">Amazon SQS</span></td><td class="an">Inbox tray</td></tr>
+        <tr><td>Absorb a traffic spike so workers can process orders at their own pace</td><td class="svc"><span class="ans">Amazon SQS</span></td><td class="an">Inbox tray</td></tr>
+        <tr><td>One order event must reach the shipping, billing and analytics systems at the same time</td><td class="svc"><span class="ans">Amazon SNS (fan-out to SQS queues)</span></td><td class="an">Loudspeaker + trays</td></tr>
+        <tr><td>Messages must be processed exactly once and in the order they were sent</td><td class="svc"><span class="ans">Amazon SQS FIFO queue</span></td><td class="an">Inbox tray, in order</td></tr>
+        <tr><td>Run a Lambda function whenever an EC2 instance changes state</td><td class="svc"><span class="ans">Amazon EventBridge</span></td><td class="an">Dispatcher</td></tr>
+        <tr><td>Run a task every day at 02:00 without a server</td><td class="svc"><span class="ans">Amazon EventBridge (Scheduler)</span></td><td class="an">Dispatcher&#x2019;s clock</td></tr>
+        <tr><td>Route events from a SaaS partner application to AWS targets</td><td class="svc"><span class="ans">Amazon EventBridge</span></td><td class="an">Dispatcher</td></tr>
+        <tr><td>Coordinate several Lambda functions in order, with retries and a manager approval step</td><td class="svc"><span class="ans">AWS Step Functions</span></td><td class="an">Recipe card</td></tr>
+        <tr><td>Show a business process as a visual workflow of steps</td><td class="svc"><span class="ans">AWS Step Functions</span></td><td class="an">Recipe card</td></tr>
+        <tr><td>Move an app that uses ActiveMQ or RabbitMQ to AWS without rewriting it</td><td class="svc"><span class="ans">Amazon MQ</span></td><td class="an">Not in scope, but a common distractor</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/sns/latest/dg/welcome.html">What is Amazon SNS?</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html">What is Amazon SQS?</a> &#xB7; <a href="https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html">What is Amazon EventBridge?</a> &#xB7; <a href="https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html">What is Step Functions?</a> &#xB7; <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/clf-02-in-scope-services.html">CLF-C02 in-scope services</a></span>
+  <span>The office analogies are memory aids, not official definitions.</span>
+</footer>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.ans');if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');});
+  document.addEventListener('keydown',function(e){var t=e.target;if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}});
+})();
+</script>
+</body>
+</html>

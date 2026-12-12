@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AWS AI Services</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-column system; four strategies as four ways to be ready if your house burns down. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A; --waf-soft:#F7E2DC;
+  --violet:#6A4FA3; --violet-soft:#ECE6F6;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.fig svg{display:block;min-width:800px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--ink)}
+svg .t-title{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .t-lbl{font-size:12.5px;font-weight:600}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .t-mono{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+svg .axis{stroke:var(--ink);stroke-width:2;fill:none}
+svg .ar{fill:var(--ink)}
+svg .reg{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+svg .srv-on{fill:var(--public);}
+svg .srv-small{fill:var(--public);opacity:.55}
+svg .srv-off{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 2}
+svg .db{fill:var(--accent)}
+svg .bk{fill:var(--private)}
+svg .fire{fill:var(--waf)}
+svg .rpo{fill:var(--waf-soft);stroke:var(--waf)}
+svg .rto{fill:var(--accent-soft);stroke:var(--accent)}
+svg .disaster{stroke:var(--waf);stroke-width:3}
+
+.ladder-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px;min-width:740px}
+.temp{grid-column:1/-1;height:10px;border-radius:5px;background:linear-gradient(to right,var(--private),var(--public),var(--accent),var(--violet))}
+.temp-l{grid-column:1/-1;display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-top:-4px}
+.step{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.step b{font-family:var(--f-display);font-size:18px;line-height:1.2}
+.step .an{font-size:13.5px;color:var(--accent);font-weight:600}
+.step svg{display:block;width:100%;height:auto;background:var(--bg);border-radius:6px}
+.step .k{display:flex;flex-direction:column;gap:1px;font-size:13px}
+.step .k span:first-child{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dots{font-family:var(--f-mono);letter-spacing:2px}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:700px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.cmp td:first-child{font-weight:600;white-space:nowrap}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card b{font-family:var(--f-display);font-size:17px}
+.card p{font-size:14px;color:var(--muted)}
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.c{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.c b{font-family:var(--f-display);font-size:18px}
+.c .an{font-size:14px;font-weight:600;color:var(--accent)}
+.c p{font-size:14px;color:var(--muted)}
+.c .clue{font-family:var(--f-mono);font-size:11.5px;color:var(--accent);border-top:1px dashed var(--line);padding-top:8px}
+.c.build{border-left-color:var(--ink)} .c.build .an,.c.build .clue{color:var(--ink)}
+.c.q{border-left-color:var(--violet)} .c.q .an,.c.q .clue{color:var(--violet)}
+.c.br{border-left-color:var(--private)} .c.br .an,.c.br .clue{color:var(--private)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.chain .n{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);font-size:13.5px}
+.chain .n b{font-family:var(--f-display);display:block;font-size:15px}
+.chain .ar{color:var(--accent);font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><a href="security-tools.html">4 &#xB7; Security tools</a><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><span aria-current="page">8 &#xB7; AI services</span><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 Task 3.7</span>
+  <h1>Hiring specialists instead of training them</h1>
+  <p class="lead">Most AWS AI services are pre-trained specialists you call through an API: no machine learning skills needed. Learn each one by <b>what goes in and what comes out</b>. Only SageMaker AI is for building your own model.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; The picture</span>
+    <h2>Input &#x2192; specialist &#x2192; output</h2>
+  </div>
+  <div class="fig" role="img" aria-label="Eight AI services by input and output. Rekognition turns photos or video into faces, objects, scenes, text and unsafe-content labels. Textract turns scanned forms into text, forms and tables. Transcribe turns audio into text. Polly turns text into speech. Translate turns text into another language. Comprehend turns text into sentiment, entities, key phrases and PII. Lex turns typed or spoken user input into a chatbot conversation. Kendra answers natural-language questions over company documents; it is closed to new customers.">
+    <svg viewBox="0 0 960 550" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <text x="135" y="36" text-anchor="middle" class="t-mono">WHAT GOES IN</text><text x="410" y="36" text-anchor="middle" class="t-mono">AWS SERVICE</text><text x="755" y="36" text-anchor="middle" class="t-mono">WHAT COMES OUT</text>
+    <rect x="20" y="56" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="84" class="t-sub" style="font-size:12.5px;fill:var(--ink)">a photo or video</text>
+    <path d="M252 80 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="56" width="220" height="48" rx="6" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/><text x="314" y="77" class="t-title" style="fill:var(--accent)">Rekognition</text><text x="314" y="94" class="t-sub">the eyes</text>
+    <path d="M522 80 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="56" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="84" class="t-sub" style="font-size:12.5px;fill:var(--ink)">faces, objects, scenes, text, unsafe content</text>
+    <rect x="20" y="116" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="144" class="t-sub" style="font-size:12.5px;fill:var(--ink)">a scanned form, invoice or PDF</text>
+    <path d="M252 140 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="116" width="220" height="48" rx="6" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/><text x="314" y="137" class="t-title" style="fill:var(--accent)">Textract</text><text x="314" y="154" class="t-sub">the paperwork clerk</text>
+    <path d="M522 140 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="116" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="144" class="t-sub" style="font-size:12.5px;fill:var(--ink)">text, handwriting, forms and tables as data</text>
+    <rect x="20" y="176" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="204" class="t-sub" style="font-size:12.5px;fill:var(--ink)">audio: a call, a meeting, a video</text>
+    <path d="M252 200 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="176" width="220" height="48" rx="6" style="fill:var(--public-soft);stroke:var(--public);stroke-width:2"/><text x="314" y="197" class="t-title" style="fill:var(--public)">Transcribe</text><text x="314" y="214" class="t-sub">the stenographer</text>
+    <path d="M522 200 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="176" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="204" class="t-sub" style="font-size:12.5px;fill:var(--ink)">written text: transcripts, subtitles</text>
+    <rect x="20" y="236" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="264" class="t-sub" style="font-size:12.5px;fill:var(--ink)">written text</text>
+    <path d="M252 260 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="236" width="220" height="48" rx="6" style="fill:var(--public-soft);stroke:var(--public);stroke-width:2"/><text x="314" y="257" class="t-title" style="fill:var(--public)">Polly</text><text x="314" y="274" class="t-sub">the announcer</text>
+    <path d="M522 260 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="236" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="264" class="t-sub" style="font-size:12.5px;fill:var(--ink)">lifelike spoken audio</text>
+    <rect x="20" y="296" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="324" class="t-sub" style="font-size:12.5px;fill:var(--ink)">text in one language</text>
+    <path d="M252 320 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="296" width="220" height="48" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:2"/><text x="314" y="317" class="t-title" style="fill:var(--violet)">Translate</text><text x="314" y="334" class="t-sub">the interpreter</text>
+    <path d="M522 320 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="296" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="324" class="t-sub" style="font-size:12.5px;fill:var(--ink)">the same text in another language</text>
+    <rect x="20" y="356" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="384" class="t-sub" style="font-size:12.5px;fill:var(--ink)">text: reviews, emails, posts</text>
+    <path d="M252 380 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="356" width="220" height="48" rx="6" style="fill:var(--violet-soft);stroke:var(--violet);stroke-width:2"/><text x="314" y="377" class="t-title" style="fill:var(--violet)">Comprehend</text><text x="314" y="394" class="t-sub">the reader who gets the meaning</text>
+    <path d="M522 380 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="356" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="384" class="t-sub" style="font-size:12.5px;fill:var(--ink)">sentiment, entities, key phrases, PII</text>
+    <rect x="20" y="416" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="444" class="t-sub" style="font-size:12.5px;fill:var(--ink)">a user typing or speaking</text>
+    <path d="M252 440 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="416" width="220" height="48" rx="6" style="fill:var(--private-soft);stroke:var(--private);stroke-width:2"/><text x="314" y="437" class="t-title" style="fill:var(--private)">Lex</text><text x="314" y="454" class="t-sub">the chat receptionist</text>
+    <path d="M522 440 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="416" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="444" class="t-sub" style="font-size:12.5px;fill:var(--ink)">a chatbot that understands the intent and replies</text>
+    <rect x="20" y="476" width="230" height="48" rx="6" style="fill:var(--bg);stroke:var(--line)"/><text x="34" y="504" class="t-sub" style="font-size:12.5px;fill:var(--ink)">a question about company docs</text>
+    <path d="M252 500 H296" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="300" y="476" width="220" height="48" rx="6" style="fill:var(--private-soft);stroke:var(--private);stroke-width:2"/><text x="314" y="497" class="t-title" style="fill:var(--private)">Kendra</text><text x="314" y="514" class="t-sub">the company librarian</text>
+    <text x="506" y="497" text-anchor="end" class="t-mono" style="fill:var(--waf)">no new customers</text>
+    <path d="M522 500 H566" style="stroke:var(--muted);stroke-width:1.5" marker-end="url(#ak)"/>
+    <rect x="570" y="476" width="370" height="48" rx="6" style="fill:var(--surface);stroke:var(--line)"/><text x="584" y="504" class="t-sub" style="font-size:12.5px;fill:var(--ink)">the relevant answer or passage</text>
+    </svg>
+  </div>
+  <div class="legend"><span><i style="background:var(--accent)"></i>Vision</span><span><i style="background:var(--public)"></i>Speech</span><span><i style="background:var(--violet)"></i>Language</span><span><i style="background:var(--private)"></i>Conversation and search</span></div>
+  <div class="two">
+    <div class="hook"><b>Speech pair.</b> <b>T</b>ranscribe = <b>T</b>alk to <b>T</b>ext. <b>P</b>olly = <b>P</b>rint to sound (a parrot that reads aloud).</div>
+    <div class="hook"><b>Text in images.</b> Rekognition can spot text in a photo or sign. Textract is for <em>documents</em>: forms, tables, invoices, IDs.</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; Build, ask or hire</span>
+    <h2>The three that aren't single-task specialists</h2>
+  </div>
+  <div class="cards">
+    <div class="c build"><b>Amazon SageMaker AI</b><span class="an">The workshop where you build your own robot</span><p>A fully managed service for data scientists and developers to <b>build, train and deploy</b> their own machine learning models. Renamed from "Amazon SageMaker" in December 2024.</p><span class="clue">"custom model", "train", "data scientists", "deploy ML"</span></div>
+    <div class="c q"><b>Amazon Q</b><span class="an">The assistant colleague</span><p>A generative AI assistant built on Bedrock. <b>Q Developer</b> helps with code and AWS questions; <b>Q Business</b> answers questions from company data. The chat inside the AWS console is now called the "AWS assistant".</p><span class="clue">"generative AI assistant", "code suggestions", "ask about AWS"</span></div>
+    <div class="c br"><b>Amazon Bedrock <small style="font-family:var(--f-mono);font-size:11px;color:var(--muted)">bonus</small></b><span class="an">Hiring a ready-trained expert by the hour</span><p>Access to foundation models from many providers through one API, to build your own generative AI apps without training a model. Not in your list, but often the answer when a question says "foundation model".</p><span class="clue">"foundation models", "build generative AI apps", "via API"</span></div>
+  </div>
+  <div class="hook"><b>Which level?</b> Need a common task (faces, speech, translation) &#x2192; a specialist from section 1. Need generative AI in your app &#x2192; Bedrock. Need a fully custom model &#x2192; SageMaker AI. Need an assistant for yourself &#x2192; Amazon Q.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; Chaining specialists</span>
+    <h2>A multilingual call center</h2>
+    <p class="lead">The specialists are often combined. AWS's own Translate documentation suggests pairing it with Transcribe, Comprehend and Polly.</p>
+  </div>
+  <div class="chain">
+    <div class="n"><b>Transcribe</b>customer's call &#x2192; text</div><span class="ar">&#x2192;</span>
+    <div class="n"><b>Comprehend</b>is the customer angry?</div><span class="ar">&#x2192;</span>
+    <div class="n"><b>Translate</b>reply into their language</div><span class="ar">&#x2192;</span>
+    <div class="n"><b>Polly</b>speak the reply aloud</div>
+  </div>
+  <div class="hook"><b>Status notes (Dec 2026).</b> Amazon Kendra is no longer open to new customers; AWS points to Bedrock Knowledge Bases. Amazon Q Developer IDE plugins lose support on April 30, 2027. The CLF-C02 in-scope list includes SageMaker AI, Q, Rekognition, Textract, Transcribe, Polly, Translate, Comprehend and Lex, but not Kendra.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; Keyword &#x2192; service</span>
+    <h2>If the question says&#x2026;</h2>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the answers. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>The specialist</th></tr></thead>
+      <tbody>
+        <tr><td>Detect faces and objects in photos uploaded by users</td><td class="svc"><span class="ans">Amazon Rekognition</span></td><td class="an">The eyes</td></tr>
+        <tr><td>Flag violent or explicit images and videos for moderation</td><td class="svc"><span class="ans">Amazon Rekognition</span></td><td class="an">The eyes</td></tr>
+        <tr><td>Pull fields and tables out of scanned invoices and tax forms</td><td class="svc"><span class="ans">Amazon Textract</span></td><td class="an">Paperwork clerk</td></tr>
+        <tr><td>Create subtitles from recorded videos or transcripts of support calls</td><td class="svc"><span class="ans">Amazon Transcribe</span></td><td class="an">Stenographer</td></tr>
+        <tr><td>Have an e-learning app read articles aloud in a natural voice</td><td class="svc"><span class="ans">Amazon Polly</span></td><td class="an">Announcer</td></tr>
+        <tr><td>Show product reviews written in Japanese to customers in Portuguese</td><td class="svc"><span class="ans">Amazon Translate</span></td><td class="an">Interpreter</td></tr>
+        <tr><td>Find out whether customer reviews are positive or negative</td><td class="svc"><span class="ans">Amazon Comprehend</span></td><td class="an">Reader who gets the meaning</td></tr>
+        <tr><td>Build a chatbot for the website that books appointments by voice or text</td><td class="svc"><span class="ans">Amazon Lex</span></td><td class="an">Chat receptionist</td></tr>
+        <tr><td>Let employees search internal documents in natural language</td><td class="svc"><span class="ans">Amazon Kendra</span></td><td class="an">Company librarian</td></tr>
+        <tr><td>Data scientists need to build, train and deploy a custom ML model</td><td class="svc"><span class="ans">Amazon SageMaker AI</span></td><td class="an">Workshop</td></tr>
+        <tr><td>Developers want a generative AI assistant that writes code and answers AWS questions</td><td class="svc"><span class="ans">Amazon Q Developer</span></td><td class="an">The assistant</td></tr>
+        <tr><td>Build a generative AI app on top of ready-made foundation models through an API</td><td class="svc"><span class="ans">Amazon Bedrock</span></td><td class="an">Hiring a ready-trained expert</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html">SageMaker AI</a> &#xB7; <a href="https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/what-is.html">Amazon Q Developer</a> &#xB7; <a href="https://docs.aws.amazon.com/rekognition/latest/dg/what-is.html">Rekognition</a> &#xB7; <a href="https://docs.aws.amazon.com/textract/latest/dg/what-is.html">Textract</a> &#xB7; <a href="https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html">Transcribe</a> &#xB7; <a href="https://docs.aws.amazon.com/polly/latest/dg/what-is.html">Polly</a> &#xB7; <a href="https://docs.aws.amazon.com/translate/latest/dg/what-is.html">Translate</a> &#xB7; <a href="https://docs.aws.amazon.com/comprehend/latest/dg/what-is.html">Comprehend</a> &#xB7; <a href="https://docs.aws.amazon.com/lexv2/latest/dg/what-is.html">Lex</a> &#xB7; <a href="https://docs.aws.amazon.com/kendra/latest/dg/what-is-kendra.html">Kendra</a> &#xB7; <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html">Bedrock</a> &#xB7; <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/clf-02-in-scope-services.html">CLF-C02 in-scope services</a></span>
+  <span>The specialist analogies are memory aids, not official definitions.</span>
+</footer>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.ans');if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');});
+  document.addEventListener('keydown',function(e){var t=e.target;if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}});
+})();
+</script>
+</body>
+</html>

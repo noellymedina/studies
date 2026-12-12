@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Cloud Network Building Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a single study column; architectural floor-plan diagram up top, then reference tables. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:28px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);background:var(--surface)}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto;width:min(1280px,calc(100vw - 56px));margin-inline:calc((100% - min(1280px,calc(100vw - 56px))) / 2)}
+svg .dot{fill:var(--muted)}
+svg .thin{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .thin-d{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:4 3}
+svg .xm{stroke:var(--waf);stroke-width:2.5}
+svg .zone{fill:none;stroke:var(--muted);stroke-dasharray:4 3}
+svg .terr-a{fill:var(--accent-soft);stroke:var(--accent)}
+svg .terr-b{fill:var(--private-soft);stroke:var(--private)}
+svg .ar-m{fill:var(--muted)}
+svg .t-mini{font-size:9.5px;fill:var(--muted)}
+svg .t-mini-b{font-size:10px;font-weight:600}
+svg .t-ip{font-family:var(--f-mono);font-size:8.5px;fill:var(--muted)}
+.pol{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc svg{display:block;width:100%;height:auto;background:var(--bg);border-radius:6px}
+.pc b{font-family:var(--f-display);font-size:16px}
+.pc .clue{font-family:var(--f-mono);font-size:11.5px;color:var(--accent)}
+.pc p{font-size:13.5px;color:var(--muted)}
+.pc .new{font-family:var(--f-mono);font-size:10.5px;color:var(--private);margin-left:6px}
+.plan svg{display:block;min-width:820px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--ink)}
+svg .t-title{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .t-lbl{font-size:12.5px;font-weight:600}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .t-mono{font-family:var(--f-mono);font-size:11px;fill:var(--accent)}
+svg .street{fill:var(--bg);stroke:var(--line)}
+svg .bldg{fill:none;stroke:var(--accent);stroke-width:3}
+svg .fl-priv{fill:var(--private-soft);stroke:var(--private);stroke-width:1.5}
+svg .fl-pub{fill:var(--public-soft);stroke:var(--public);stroke-width:1.5}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .desk{fill:var(--surface);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}
+svg .sg{fill:var(--accent)}
+svg .sg-t{font-family:var(--f-mono);font-size:10px;font-weight:500;fill:var(--surface)}
+svg .door{fill:var(--accent)}
+svg .flow{stroke:var(--accent);stroke-width:2.5;fill:none}
+svg .flow-out{stroke:var(--private);stroke-width:2;fill:none;stroke-dasharray:6 4}
+svg .vpn{stroke:var(--ink);stroke-width:2;fill:none;stroke-dasharray:7 5}
+svg .dx{stroke:var(--ink);stroke-width:5;fill:none}
+svg .ar{fill:var(--accent)}
+svg .ar-o{fill:var(--private)}
+svg .person{fill:var(--muted)}
+svg .locker{fill:var(--accent-soft);stroke:var(--accent)}
+svg .sign{fill:var(--accent-soft);stroke:var(--accent)}
+svg .waf{fill:var(--waf)}
+svg .waf-t{font-family:var(--f-mono);font-size:10px;font-weight:500;fill:var(--surface)}
+.k.waf{border-left:4px solid var(--waf)}
+
+.key{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.k{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.k b{font-family:var(--f-display);font-size:15px}
+.k .an{font-size:13px;color:var(--accent);font-weight:600}
+.k p{font-size:13.5px;color:var(--muted)}
+.k.pub{border-left:4px solid var(--public)} .k.priv{border-left:4px solid var(--private)}
+
+.steps{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;list-style:none;padding:0;margin:0}
+.steps li{flex:1 1 140px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.steps .n{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.steps .s{font-family:var(--f-display);font-weight:700;font-size:15px}
+.steps .a{font-size:13px;color:var(--muted)}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.grp td{background:var(--accent-soft);font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-block:6px}
+.cmp td:first-child{font-weight:600;white-space:nowrap}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+</style>
+
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><span aria-current="page">1 &#xB7; Networking</span><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><a href="security-tools.html">4 &#xB7; Security tools</a><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><a href="ai-services.html">8 &#xB7; AI services</a><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 &amp; Cloud Digital Leader</span>
+  <h1>Your network is a building</h1>
+  <p class="lead">Both exams only ask you to recognize what each networking piece is for. Learn the building once, then match exam keywords to services.</p>
+  <div class="chips"><span class="chip">AWS Cloud Practitioner &#xB7; Task 3.5</span><span class="chip">Google CDL &#xB7; Sections 1.2 &amp; 5.2</span></div>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; The picture</span>
+    <h2>One building, two floors, two kinds of guards</h2>
+  </div>
+  <div class="plan" role="img" aria-label="Diagram of a VPC drawn as a building with a public ground floor and a private upper floor">
+  <svg viewBox="0 0 960 880" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar"/></marker>
+      <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar-o"/></marker>
+      <marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="ar-m"/></marker>
+    </defs>
+
+    <rect x="190" y="14" width="450" height="44" rx="6" class="sign"/>
+    <text x="206" y="34" class="t-lbl">Route 53 = the city directory (DNS)</text>
+    <text x="206" y="50" class="t-sub">Turns a name into an address. Routing policy = how it picks which one</text>
+
+    <rect x="10" y="80" width="160" height="500" rx="6" class="street"/>
+    <text x="90" y="106" text-anchor="middle" class="t-title">The Internet</text>
+    <text x="90" y="123" text-anchor="middle" class="t-sub">the public street</text>
+    <g class="person">
+      <circle cx="55" cy="170" r="9"/><rect x="46" y="182" width="18" height="26" rx="6"/>
+      <circle cx="90" cy="170" r="9"/><rect x="81" y="182" width="18" height="26" rx="6"/>
+      <circle cx="125" cy="170" r="9"/><rect x="116" y="182" width="18" height="26" rx="6"/>
+    </g>
+    <text x="90" y="230" text-anchor="middle" class="t-sub">visitors (users)</text>
+    <path d="M140 240 V455 H176" class="flow" marker-end="url(#m1)"/>
+
+    <!-- Client VPN: remote laptop -->
+    <rect x="24" y="278" width="44" height="28" rx="3" class="box" style="stroke:var(--ink)"/>
+    <rect x="17" y="308" width="58" height="5" rx="2" class="dot"/>
+    <path d="M70 292 L170 282" class="vpn" marker-end="url(#m3)"/>
+    <rect x="170" y="272" width="40" height="20" rx="3" class="sign"/>
+    <text x="190" y="286" text-anchor="middle" class="t-mono" style="font-size:9.5px">CVPN</text>
+    <text x="16" y="332" class="t-lbl">Remote employee</text>
+    <text x="16" y="347" class="t-sub">OpenVPN client</text>
+    <text x="16" y="366" class="t-sub">Client VPN: one</text>
+    <text x="16" y="380" class="t-sub">encrypted tunnel</text>
+    <text x="16" y="394" class="t-sub">over the internet</text>
+    <text x="90" y="500" text-anchor="middle" class="t-lbl">Internet Gateway</text>
+    <text x="90" y="516" text-anchor="middle" class="t-sub">= the front door</text>
+    <text x="90" y="532" text-anchor="middle" class="t-sub">to the street</text>
+
+    <rect x="190" y="80" width="450" height="500" rx="4" class="bldg"/>
+    <text x="210" y="108" class="t-title">VPC = your building</text>
+    <text x="620" y="108" text-anchor="end" class="t-sub">lives in one Region</text>
+    <rect x="182" y="425" width="16" height="60" rx="2" class="door"/>
+
+    <rect x="210" y="125" width="410" height="190" rx="4" class="fl-priv"/>
+    <text x="222" y="146" class="t-lbl">Private subnet = upper floor</text>
+    <text x="222" y="162" class="t-sub">no door to the street</text>
+    <rect x="225" y="205" width="82" height="60" rx="4" class="desk"/>
+    <text x="266" y="230" text-anchor="middle" class="t-mono">NACL</text>
+    <text x="266" y="246" text-anchor="middle" class="t-sub">floor desk</text>
+    <path d="M307 235 H316" class="flow"/>
+    <rect x="330" y="180" width="130" height="110" rx="4" class="box"/>
+    <text x="395" y="228" text-anchor="middle" class="t-lbl">EC2</text>
+    <text x="395" y="244" text-anchor="middle" class="t-sub">app server</text>
+    <circle cx="330" cy="235" r="13" class="sg"/><text x="330" y="239" text-anchor="middle" class="sg-t">SG</text>
+    <rect x="477" y="180" width="130" height="110" rx="4" class="box"/>
+    <text x="542" y="228" text-anchor="middle" class="t-lbl">RDS</text>
+    <text x="542" y="244" text-anchor="middle" class="t-sub">database</text>
+    <circle cx="477" cy="235" r="13" class="sg"/><text x="477" y="239" text-anchor="middle" class="sg-t">SG</text>
+
+    <rect x="210" y="345" width="410" height="215" rx="4" class="fl-pub"/>
+    <text x="222" y="366" class="t-lbl">Public subnet = ground floor</text>
+    <text x="222" y="382" class="t-sub">has a door to the street</text>
+    <path d="M198 455 H225" class="flow"/>
+    <rect x="225" y="425" width="82" height="60" rx="4" class="desk"/>
+    <text x="266" y="450" text-anchor="middle" class="t-mono">NACL</text>
+    <text x="266" y="466" text-anchor="middle" class="t-sub">floor desk</text>
+    <path d="M307 455 H316" class="flow" marker-end="url(#m1)"/>
+    <rect x="330" y="400" width="130" height="120" rx="4" class="box"/>
+    <text x="395" y="450" text-anchor="middle" class="t-lbl">EC2</text>
+    <text x="395" y="466" text-anchor="middle" class="t-sub">web server</text>
+    <circle cx="330" cy="455" r="13" class="sg"/><text x="330" y="459" text-anchor="middle" class="sg-t">SG</text>
+    <rect x="477" y="400" width="130" height="120" rx="4" class="box"/>
+    <text x="542" y="446" text-anchor="middle" class="t-lbl">NAT Gateway</text>
+    <text x="542" y="462" text-anchor="middle" class="t-sub">outgoing mail slot</text>
+    <text x="542" y="478" text-anchor="middle" class="t-sub">out yes, in no</text>
+
+    <path d="M592 290 V392" class="flow-out" marker-end="url(#m2)"/>
+    <text x="584" y="330" text-anchor="end" class="t-sub">upper floor sends requests out</text>
+
+    <rect x="405" y="352" width="160" height="40" rx="4" class="box"/>
+    <text x="485" y="368" text-anchor="middle" class="t-lbl">ALB</text>
+    <text x="485" y="383" text-anchor="middle" class="t-sub">load balancer, lobby host</text>
+    <rect x="527" y="343" width="40" height="18" rx="4" class="waf"/><text x="547" y="356" text-anchor="middle" class="waf-t">WAF</text>
+
+    <rect x="680" y="530" width="270" height="56" rx="6" class="box"/>
+    <text x="696" y="553" class="t-lbl">API Gateway = order counter</text>
+    <text x="696" y="570" class="t-sub">managed front counter for your APIs</text>
+    <rect x="904" y="521" width="40" height="18" rx="4" class="waf"/><text x="924" y="534" text-anchor="middle" class="waf-t">WAF</text>
+
+    <rect x="22" y="550" width="40" height="18" rx="4" class="waf"/><text x="42" y="563" text-anchor="middle" class="waf-t">WAF</text>
+    <text x="70" y="557" class="t-sub">= inspector who</text>
+    <text x="70" y="571" class="t-sub">opens each package</text>
+
+    <path d="M542 520 V532 H202 V492" class="flow-out" marker-end="url(#m2)"/>
+    <text x="470" y="527" text-anchor="end" class="t-sub">then out the front door</text>
+    <circle cx="232" cy="549" r="9" class="sg"/><text x="232" y="552" text-anchor="middle" class="sg-t" style="font-size:8px">SG</text>
+    <text x="248" y="553" class="t-sub">Security Group = the doorman at each apartment</text>
+
+    <rect x="680" y="80" width="270" height="150" rx="6" class="box"/>
+    <text x="696" y="104" class="t-lbl">CloudFront = pickup lockers</text>
+    <text x="696" y="120" class="t-sub">copies of your content kept at edge</text>
+    <text x="696" y="135" class="t-sub">locations near users, so it arrives faster</text>
+    <rect x="700" y="155" width="44" height="54" rx="3" class="locker"/>
+    <rect x="756" y="155" width="44" height="54" rx="3" class="locker"/>
+    <rect x="812" y="155" width="44" height="54" rx="3" class="locker"/>
+    <rect x="868" y="155" width="44" height="54" rx="3" class="locker"/>
+    <rect x="904" y="71" width="40" height="18" rx="4" class="waf"/><text x="924" y="84" text-anchor="middle" class="waf-t">WAF</text>
+
+    <rect x="455" y="132" width="155" height="40" rx="4" class="box"/>
+    <text x="532" y="149" text-anchor="middle" class="t-lbl">VPC endpoint (ENI)</text>
+    <text x="532" y="164" text-anchor="middle" class="t-sub">branch counter &#xB7; zoom below</text>
+
+    <rect x="800" y="248" width="150" height="90" rx="6" class="box"/>
+    <text x="875" y="288" text-anchor="middle" class="t-title">Another VPC</text>
+    <text x="875" y="306" text-anchor="middle" class="t-sub">the building next door</text>
+    <path d="M640 293 H800" class="dx" style="stroke:var(--accent)"/>
+    <text x="720" y="278" text-anchor="middle" class="t-lbl">VPC peering</text>
+    <text x="720" y="314" text-anchor="middle" class="t-sub">a skybridge</text>
+
+    <rect x="800" y="360" width="150" height="150" rx="6" class="box"/>
+    <text x="875" y="420" text-anchor="middle" class="t-title">Your office</text>
+    <text x="875" y="438" text-anchor="middle" class="t-sub">on-premises</text>
+    <text x="875" y="452" text-anchor="middle" class="t-sub">datacenter</text>
+
+    <path d="M660 391 H786 M660 399 H786" class="vpn" style="stroke-width:1.5"/>
+    <text x="723" y="360" text-anchor="middle" class="t-lbl">Site-to-Site VPN</text>
+    <text x="723" y="376" text-anchor="middle" class="t-sub">2 encrypted tunnels</text>
+    <rect x="626" y="385" width="36" height="20" rx="3" class="sign"/>
+    <text x="644" y="399" text-anchor="middle" class="t-mono">VGW</text>
+    <rect x="784" y="385" width="36" height="20" rx="3" class="sign"/>
+    <text x="802" y="399" text-anchor="middle" class="t-mono">CGW</text>
+    <text x="666" y="420" class="t-sub">AWS side</text>
+    <text x="782" y="420" text-anchor="end" class="t-sub">your side</text>
+
+    <path d="M640 480 H800" class="dx"/>
+    <text x="720" y="464" text-anchor="middle" class="t-lbl">Direct Connect</text>
+    <text x="720" y="502" text-anchor="middle" class="t-sub">your own private road</text>
+    <text x="720" y="516" text-anchor="middle" class="t-sub">dedicated, not the internet</text>
+
+    <!-- Zoom: PrivateLink -->
+    <path d="M10 612 H950" class="thin-d"/>
+    <text x="20" y="642" class="t-title">Zoom: AWS PrivateLink (VPC endpoint service)</text>
+    <text x="20" y="660" class="t-sub">A provider shares one service with thousands of VPCs. No VPC peering, Internet Gateway, NAT or route-table changes needed.</text>
+
+    <rect x="20" y="680" width="330" height="165" rx="4" style="fill:none;stroke:var(--private);stroke-width:2.5"/>
+    <text x="32" y="700" class="t-lbl">3rd-party VPC</text>
+    <text x="32" y="715" class="t-sub">the provider's building</text>
+    <rect x="52" y="728" width="40" height="40" rx="3" class="box"/>
+    <rect x="62" y="738" width="40" height="40" rx="3" class="box"/>
+    <rect x="72" y="748" width="40" height="40" rx="3" class="box"/>
+    <text x="82" y="806" text-anchor="middle" class="t-lbl">Application service</text>
+    <text x="82" y="821" text-anchor="middle" class="t-sub">the shop</text>
+    <path d="M114 768 H224" class="thin"/>
+    <circle cx="255" cy="768" r="29" class="box" style="stroke:var(--accent);stroke-width:2"/>
+    <rect x="236" y="761" width="12" height="14" rx="2" class="locker"/>
+    <path d="M249 768 L261 756 M249 768 L261 768 M249 768 L261 780" class="flow" style="stroke-width:1.5"/>
+    <rect x="263" y="751" width="10" height="10" rx="2" class="locker"/>
+    <rect x="263" y="763" width="10" height="10" rx="2" class="locker"/>
+    <rect x="263" y="775" width="10" height="10" rx="2" class="locker"/>
+    <text x="255" y="814" text-anchor="middle" class="t-lbl">Network Load Balancer</text>
+    <text x="255" y="828" text-anchor="middle" class="t-sub">the shop's front desk</text>
+
+    <rect x="200" y="668" width="525" height="192" rx="6" class="zone" style="stroke-width:1.5"/>
+    <text x="462" y="688" text-anchor="middle" class="t-lbl" style="fill:var(--accent)">AWS PrivateLink</text>
+
+    <path d="M285 768 H618" class="dx" style="stroke:var(--accent)"/>
+    <text x="440" y="752" text-anchor="middle" class="t-lbl">AWS private network</text>
+    <text x="440" y="789" text-anchor="middle" class="t-sub">a private corridor, never the internet</text>
+
+    <rect x="560" y="680" width="380" height="165" rx="4" class="bldg"/>
+    <text x="928" y="700" text-anchor="end" class="t-lbl">Your VPC</text>
+    <text x="928" y="715" text-anchor="end" class="t-sub">your building</text>
+    <circle cx="650" cy="768" r="29" class="box" style="stroke:var(--accent);stroke-width:2"/>
+    <rect x="636" y="758" width="26" height="20" rx="2" class="locker"/>
+    <path d="M641 763 H657 M641 768 H657 M641 773 H657" class="thin"/>
+    <text x="650" y="814" text-anchor="middle" class="t-lbl">Endpoint ENI</text>
+    <text x="650" y="828" text-anchor="middle" class="t-sub">branch counter, private IP</text>
+    <path d="M679 768 H790" class="thin" marker-start="url(#m3)"/>
+    <rect x="800" y="728" width="40" height="40" rx="3" class="box"/>
+    <rect x="810" y="738" width="40" height="40" rx="3" class="box"/>
+    <rect x="820" y="748" width="40" height="40" rx="3" class="box"/>
+    <text x="830" y="806" text-anchor="middle" class="t-lbl">Consumer application</text>
+    <text x="830" y="821" text-anchor="middle" class="t-sub">your app, the customer</text>
+  </svg>
+  </div>
+
+  <div class="key">
+    <div class="k"><b>VPC</b><span class="an">the building</span><p>Your own isolated network inside AWS. One VPC lives in one Region.</p></div>
+    <div class="k pub"><b>Public subnet</b><span class="an">ground floor with a street door</span><p>A range of IP addresses whose traffic can reach the Internet Gateway. Web servers go here.</p></div>
+    <div class="k priv"><b>Private subnet</b><span class="an">upper floor, no street door</span><p>Not reachable from the internet. Databases and app servers go here. Each subnet sits in one Availability Zone.</p></div>
+    <div class="k"><b>Internet Gateway</b><span class="an">the front door</span><p>Connects the VPC to the internet, in both directions.</p></div>
+    <div class="k"><b>VGW + CGW (Site-to-Site VPN)</b><span class="an">loading docks at both ends of the armored-car route</span><p><b>Virtual Private Gateway</b>: the VPN concentrator on the AWS side, attached to your VPC (a Transit Gateway can take its place). <b>Customer Gateway</b>: the AWS resource that represents your on-premises VPN device. The connection has two tunnels between them.</p></div>
+    <div class="k"><b>Client VPN</b><span class="an">a personal secure tunnel from one laptop</span><p>An employee runs an OpenVPN client and opens an encrypted tunnel over the internet to a <b>Client VPN endpoint</b> (CVPN in the diagram) attached to a subnet. Once inside, they can also reach the office through the Site-to-Site VPN.</p></div>
+    <div class="k"><b>NAT Gateway</b><span class="an">outgoing mail slot</span><p>Lets private resources go out (to download updates, say) while nobody outside can start a connection in. It sits in the <b>public</b> subnet, because it needs the front door. It is <b>managed by AWS</b>: no patching or scaling for you, unlike a NAT instance you run yourself on EC2.</p></div>
+    <div class="k"><b>Route table</b><span class="an">the hallway signs</span><p>Rules that say where traffic from a subnet goes next.</p></div>
+    <div class="k"><b>Network ACL</b><span class="an">reception desk of the floor</span><p>Checks everyone entering <em>and</em> leaving the whole floor (subnet).</p></div>
+    <div class="k"><b>Security Group</b><span class="an">doorman at each apartment</span><p>Checks who gets into one specific resource (instance).</p></div>
+    <div class="k"><b>Load balancer (ALB)</b><span class="an">lobby host</span><p>Receives visitors and sends each one to an available web server, across Availability Zones.</p></div>
+    <div class="k"><b>API Gateway</b><span class="an">order counter</span><p>A managed front counter where apps place requests to your APIs. AWS runs it outside your building.</p></div>
+    <div class="k waf"><b>AWS WAF</b><span class="an">inspector who opens each package</span><p>Reads the content of web requests (URL, headers, body) and blocks attacks such as SQL injection. Installed on CloudFront, the load balancer or API Gateway (red badges above).</p></div>
+  </div>
+  <div class="hook"><b>ID check vs. package check.</b> NACL and Security Group only look at who you are and where you're going (IP and port). WAF opens the package and looks inside. Shield handles a crowd trying to block the door (DDoS). Shield Standard is on automatically and gives the strongest cover to Route 53, CloudFront and Global Accelerator.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; Follow a visitor</span>
+    <h2>How a request reaches your web server</h2>
+  </div>
+  <ol class="steps">
+    <li><span class="n">step 1</span><span class="s">Route 53</span><span class="a">Looks up the address in the directory</span></li>
+    <li><span class="n">step 2</span><span class="s">Internet Gateway</span><span class="a">Walks in the front door</span></li>
+    <li><span class="n">step 3</span><span class="s">Route table</span><span class="a">Follows hallway signs to the right floor</span></li>
+    <li><span class="n">step 4</span><span class="s">Network ACL</span><span class="a">Passes the floor's reception desk</span></li>
+    <li><span class="n">step 5</span><span class="s">Security Group</span><span class="a">Passes the apartment's doorman</span></li>
+    <li><span class="n">step 6</span><span class="s">EC2</span><span class="a">Reaches the apartment</span></li>
+  </ol>
+</section>
+
+<section id="route53">
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; The city directory</span>
+    <h2>Route 53 routing policies</h2>
+    <p class="lead">Every visitor asks the directory clerk "where is shop.example.com?" The routing policy is the rule the clerk uses to pick which address to give. These are the four to know. The directory itself is protected from DDoS attacks by <b>AWS Shield Standard</b>, automatically and for free.</p>
+  </div>
+  <div class="pol">
+
+    <div class="pc">
+      <svg viewBox="0 0 160 80" aria-hidden="true"><circle cx="18" cy="40" r="7" class="dot"/><path d="M28 40 H112" class="flow" marker-end="url(#m1)"/><rect x="116" y="30" width="34" height="20" rx="3" class="box"/><text x="70" y="32" text-anchor="middle" class="t-mini">always the same</text></svg>
+      <b>Simple</b>
+      <span class="clue">"single resource"</span>
+      <p>One shop, one address. The clerk always gives the same answer.</p>
+    </div>
+
+    <div class="pc">
+      <svg viewBox="0 0 160 80" aria-hidden="true"><circle cx="18" cy="40" r="7" class="dot"/><path d="M28 36 L112 20" class="flow" style="stroke-width:4" marker-end="url(#m1)"/><path d="M28 44 L112 60" class="thin" marker-end="url(#m3)"/><rect x="116" y="10" width="34" height="20" rx="3" class="box"/><rect x="116" y="50" width="34" height="20" rx="3" class="box"/><text x="66" y="20" text-anchor="middle" class="t-mini-b">70%</text><text x="66" y="70" text-anchor="middle" class="t-mini-b">30%</text></svg>
+      <b>Weighted</b>
+      <span class="clue">"split traffic by %", "A/B test", "gradual rollout"</span>
+      <p>The clerk sends 70 of every 100 visitors to shop A and 30 to shop B, in proportions you set.</p>
+    </div>
+
+    <div class="pc">
+      <svg viewBox="0 0 160 80" aria-hidden="true"><circle cx="18" cy="40" r="7" class="dot"/><path d="M28 36 L112 20" class="flow" marker-end="url(#m1)"/><path d="M28 44 L112 60" class="thin-d"/><rect x="116" y="10" width="34" height="20" rx="3" class="box"/><rect x="116" y="50" width="34" height="20" rx="3" class="box"/><text x="64" y="20" text-anchor="middle" class="t-mini-b">20 ms</text><text x="64" y="70" text-anchor="middle" class="t-mini">180 ms</text></svg>
+      <b>Latency</b>
+      <span class="clue">"multiple Regions", "best performance", "lowest latency"</span>
+      <p>The clerk sends you to the branch with the fastest trip, meaning the AWS Region with the lowest latency for you.</p>
+    </div>
+
+    <div class="pc">
+      <svg viewBox="0 0 160 80" aria-hidden="true"><circle cx="18" cy="40" r="7" class="dot"/><path d="M28 36 L112 20" class="thin"/><rect x="116" y="10" width="34" height="20" rx="3" class="box"/><path d="M125 13 L141 27 M141 13 L125 27" class="xm"/><path d="M28 44 L112 60" class="flow-out" marker-end="url(#m2)"/><rect x="116" y="50" width="34" height="20" rx="3" class="box"/><text x="62" y="20" text-anchor="middle" class="t-mini">primary</text><text x="62" y="70" text-anchor="middle" class="t-mini-b">backup</text></svg>
+      <b>Failover</b>
+      <span class="clue">"active-passive", "disaster recovery"</span>
+      <p>The clerk sends everyone to the main shop. If its health check fails, everyone goes to the backup shop.</p>
+    </div>
+
+  </div>
+  <div class="hook"><b>For the Cloud Practitioner exam</b>, the guide only asks you to understand what Route 53 is for, so these policies go a bit deeper than required. If one does come up, match the clue words above.</div>
+</section>
+
+<section id="elb">
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; The lobby host</span>
+    <h2>Elastic Load Balancing (ELB)</h2>
+    <p class="lead">Picture a busy restaurant. Guests don't pick a table themselves: they all talk to <b>one host at the door</b>, who sends each group to a free table, never to a table that's being cleaned, and splits guests across both dining rooms. That host is the load balancer.</p>
+  </div>
+  <div class="tbl" role="img" aria-label="Many visitors reach one load balancer, which sends them to healthy EC2 instances in two Availability Zones and skips an instance that failed its health check. Auto Scaling adds and removes instances and the load balancer picks them up automatically.">
+  <svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg" style="display:block;min-width:760px;width:100%;height:auto">
+    <rect x="8" y="8" width="944" height="284" rx="6" class="street"/>
+    <g class="person">
+      <circle cx="50" cy="110" r="9"/><rect x="41" y="122" width="18" height="24" rx="6"/>
+      <circle cx="85" cy="130" r="9"/><rect x="76" y="142" width="18" height="24" rx="6"/>
+      <circle cx="50" cy="160" r="9"/><rect x="41" y="172" width="18" height="24" rx="6"/>
+      <circle cx="85" cy="180" r="9"/><rect x="76" y="192" width="18" height="24" rx="6"/>
+    </g>
+    <text x="68" y="236" text-anchor="middle" class="t-sub">many visitors</text>
+    <path d="M110 155 H250" class="flow" marker-end="url(#m1)"/>
+    <text x="180" y="145" text-anchor="middle" class="t-sub">one address</text>
+    <text x="180" y="174" text-anchor="middle" class="t-sub">for everyone</text>
+
+    <rect x="258" y="112" width="150" height="86" rx="6" class="locker" style="stroke-width:2"/>
+    <text x="333" y="146" text-anchor="middle" class="t-title">Load balancer</text>
+    <text x="333" y="164" text-anchor="middle" class="t-sub">the host at the door</text>
+    <text x="333" y="180" text-anchor="middle" class="t-sub">keeps checking every table</text>
+
+    <rect x="600" y="22" width="170" height="122" rx="6" class="zone"/>
+    <text x="685" y="38" text-anchor="middle" class="t-mono">AVAILABILITY ZONE A</text>
+    <rect x="600" y="156" width="170" height="122" rx="6" class="zone"/>
+    <text x="685" y="172" text-anchor="middle" class="t-mono">AVAILABILITY ZONE B</text>
+
+    <path d="M408 140 L612 72" class="flow" marker-end="url(#m1)"/>
+    <path d="M408 160 L612 208" class="flow" marker-end="url(#m1)"/>
+    <path d="M408 170 L612 250" class="thin-d"/>
+    <rect x="618" y="50" width="134" height="44" rx="4" class="box" style="stroke:var(--public);stroke-width:2"/>
+    <text x="685" y="70" text-anchor="middle" class="t-lbl">EC2 &#x2713; healthy</text>
+    <text x="685" y="85" text-anchor="middle" class="t-sub">gets guests</text>
+    <rect x="618" y="186" width="134" height="40" rx="4" class="box" style="stroke:var(--public);stroke-width:2"/>
+    <text x="685" y="211" text-anchor="middle" class="t-lbl">EC2 &#x2713; healthy</text>
+    <rect x="618" y="232" width="134" height="38" rx="4" class="box" style="opacity:.6"/>
+    <text x="685" y="256" text-anchor="middle" class="t-sub">EC2 failed check</text>
+    <path d="M592 244 L604 256 M604 244 L592 256" class="xm"/>
+    <text x="520" y="252" text-anchor="middle" class="t-sub">skipped</text>
+
+    <text x="800" y="96" class="t-lbl">Auto Scaling</text>
+    <text x="800" y="113" class="t-sub">adds tables when it's</text>
+    <text x="800" y="128" class="t-sub">busy, removes them when</text>
+    <text x="800" y="143" class="t-sub">it's quiet. The host picks</text>
+    <text x="800" y="158" class="t-sub">up new tables on its own.</text>
+  </svg>
+  </div>
+
+  <div class="key">
+    <div class="k"><b>One front door</b><span class="an">guests only know the host</span><p>Clients connect to the load balancer, the single point of contact. They never need to know which server answers.</p></div>
+    <div class="k"><b>Health checks</b><span class="an">no guests at a dirty table</span><p>It keeps testing every target and sends traffic only to the healthy ones.</p></div>
+    <div class="k"><b>Multiple AZs</b><span class="an">two dining rooms</span><p>Spreads traffic across Availability Zones, so losing one doesn't take the app down.</p></div>
+    <div class="k"><b>Scales by itself</b><span class="an">the host never gets tired</span><p>ELB grows with traffic automatically, and works with Auto Scaling to add or remove servers.</p></div>
+  </div>
+
+  <h3>Three kinds of host</h3>
+  <div class="pol">
+    <div class="pc">
+      <svg viewBox="0 0 160 80" aria-hidden="true"><circle cx="16" cy="40" r="7" class="dot"/><path d="M26 40 H54" class="flow" marker-end="url(#m1)"/><rect x="58" y="28" width="34" height="24" rx="3" class="locker"/><text x="75" y="44" text-anchor="middle" class="t-mini-b">URL</text><path d="M92 36 L116 20" class="flow" marker-end="url(#m1)"/><path d="M92 44 L116 60" class="flow" marker-end="url(#m1)"/><rect x="118" y="10" width="38" height="18" rx="3" class="box"/><rect x="118" y="52" width="38" height="18" rx="3" class="box"/><text x="137" y="23" text-anchor="middle" class="t-mini">/orders</text><text x="137" y="65" text-anchor="middle" class="t-mini">/images</text></svg>
+      <b>Application Load Balancer (ALB)</b>
+      <span class="clue">"HTTP/HTTPS", "route by URL path or host name", "microservices", "containers", "Lambda"</span>
+      <p>A host who <b>reads your reservation</b>: "here for orders? that way. Here for photos? this way." Works with web requests (layer 7) and can route by path, host name or headers.</p>
+    </div>
+    <div class="pc">
+      <svg viewBox="0 0 160 80" aria-hidden="true"><circle cx="16" cy="40" r="7" class="dot"/><path d="M26 40 H60" class="flow" marker-end="url(#m1)"/><rect x="64" y="14" width="8" height="52" rx="2" class="dot"/><rect x="80" y="14" width="8" height="52" rx="2" class="dot"/><rect x="96" y="14" width="8" height="52" rx="2" class="dot"/><path d="M106 24 H140 M106 40 H140 M106 56 H140" class="flow" style="stroke-width:1.5"/><text x="104" y="78" text-anchor="middle" class="t-mini-b">millions / sec</text></svg>
+      <b>Network Load Balancer (NLB)</b>
+      <span class="clue">"TCP/UDP", "extreme performance", "millions of requests per second", "static IP / Elastic IP"</span>
+      <p><b>Stadium turnstiles</b>: nobody reads your ticket details, people just get pushed through the fastest open gate. Works at layer 4, handles millions of requests per second and gives a static IP per AZ.</p>
+    </div>
+    <div class="pc">
+      <svg viewBox="0 0 160 80" aria-hidden="true"><circle cx="16" cy="40" r="7" class="dot"/><path d="M26 40 H52" class="flow" marker-end="url(#m1)"/><rect x="56" y="12" width="40" height="16" rx="3" class="terr-b"/><rect x="56" y="32" width="40" height="16" rx="3" class="terr-b"/><rect x="56" y="52" width="40" height="16" rx="3" class="terr-b"/><text x="76" y="24" text-anchor="middle" class="t-mini">firewall</text><text x="76" y="44" text-anchor="middle" class="t-mini">firewall</text><text x="76" y="64" text-anchor="middle" class="t-mini">firewall</text><path d="M98 40 H124" class="flow" marker-end="url(#m1)"/><rect x="128" y="30" width="26" height="20" rx="3" class="box"/><text x="141" y="44" text-anchor="middle" class="t-mini">app</text></svg>
+      <b>Gateway Load Balancer (GWLB)</b>
+      <span class="clue">"third-party virtual appliances", "firewalls", "intrusion detection / prevention", "deep packet inspection"</span>
+      <p>The <b>security checkpoint lines</b>: every guest goes through one of several scanners before getting in, and the host spreads guests across the scanners. Works at layer 3.</p>
+    </div>
+  </div>
+  <div class="hook"><b>Classic Load Balancer</b> is the previous generation. AWS recommends moving to a current one, so on the exam it's rarely the right answer.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">5 &#xB7; The most-tested difference</span>
+    <h2>Doorman vs. floor reception</h2>
+    <p class="lead">Security Group vs. Network ACL comes up again and again. These are the differences listed in the AWS documentation.</p>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th></th><th>Security Group &#xB7; doorman</th><th>Network ACL &#xB7; floor desk</th></tr></thead>
+      <tbody>
+        <tr><td>Protects</td><td>One instance (apartment)</td><td>A whole subnet (floor)</td></tr>
+        <tr><td>Rules</td><td><b>Allow</b> rules only</td><td><b>Allow and deny</b> rules</td></tr>
+        <tr><td>Return traffic</td><td><b>Stateful</b>: automatically allowed</td><td><b>Stateless</b>: must be allowed explicitly</td></tr>
+        <tr><td>Rule order</td><td>Checks all rules, then decides</td><td>Checks rules in number order; first match wins</td></tr>
+        <tr><td>Typical exam clue</td><td>"instance-level firewall"</td><td>"subnet-level", "block a specific IP address"</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div class="hook"><b>Stateful = remembers your face.</b> The doorman let you in, so he lets you walk back out without asking again.</div>
+    <div class="hook"><b>Stateless = checks ID every time.</b> The floor desk checks you on the way in and again on the way out.</div>
+  </div>
+</section>
+
+<section id="beyond">
+  <div class="sec-head">
+    <span class="eyebrow">6 &#xB7; Beyond one building</span>
+    <h2>Skybridges, bus terminals and private hatches</h2>
+    <p class="lead">How your building reaches other VPCs and AWS services without walking out onto the public street.</p>
+  </div>
+  <div class="key">
+    <div class="k"><b>VPC peering</b><span class="an">a skybridge between two buildings</span><p>Connects exactly two VPCs over private IPs. Works across accounts and Regions, and traffic never touches the public internet.</p></div>
+    <div class="k"><b>Transit Gateway</b><span class="an">a central bus terminal</span><p>One hub that many VPCs and your office connect to. Use it when skybridges between every pair of buildings would get messy. Traffic between VPCs through the hub, and between Transit Gateways peered across Regions, stays on the <b>AWS private network</b>, <b>not the public internet</b>, like an underground bus tunnel. (A Site-to-Site VPN attachment from your office is the exception: that encrypted tunnel crosses the internet. Use Direct Connect to avoid it.)</p></div>
+    <div class="k priv"><b>Gateway endpoint</b><span class="an">a private chute to the warehouse</span><p>Lets private subnets reach <b>Amazon S3 or DynamoDB</b> only, without the NAT Gateway or the internet. Added through the route table.</p></div>
+    <div class="k priv"><b>Interface endpoint (PrivateLink)</b><span class="an">a branch counter of the shop, on your floor</span><p>Places a network interface (ENI) with a private IP inside your subnet that represents an outside service (many AWS services, or another account's service). When another account shares its own service, it puts a Network Load Balancer in front of it (see the zoom in the diagram).</p></div>
+  </div>
+  <h3>Skybridge rules that show up in questions</h3>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th>Rule</th><th>In the building</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>Not transitive</td><td>Bridges A&#x2013;B and A&#x2013;C don't let B walk through A to reach C</td><td>B and C need their own peering, or use a Transit Gateway</td></tr>
+        <tr><td>No borrowing doors</td><td>You can't cross the bridge to use the neighbor's front door, mail slot or private road</td><td>A peer VPC can't use your Internet Gateway, NAT, VPN, Direct Connect or gateway endpoint</td></tr>
+        <tr><td>No overlapping addresses</td><td>Two connected buildings can't use the same apartment numbers</td><td>The VPCs' IP ranges (CIDR blocks) must not overlap</td></tr>
+        <tr><td>One-to-one</td><td>A bridge joins exactly two buildings</td><td>Many VPCs &#x2192; many peerings, or one Transit Gateway</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>Quick pick.</b> Two VPCs &#x2192; peering. Lots of VPCs plus on-premises &#x2192; Transit Gateway. Private access to S3 or DynamoDB &#x2192; gateway endpoint. Private access to other AWS or partner services &#x2192; interface endpoint (PrivateLink).</div>
+
+  <h3>Two kinds of VPN</h3>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th></th><th>Site-to-Site VPN</th><th>Client VPN</th></tr></thead>
+      <tbody>
+        <tr><td>Connects</td><td>A whole network (office or datacenter) to the VPC</td><td>One person's computer to the VPC</td></tr>
+        <tr><td>Your side</td><td>A VPN device, represented by a Customer Gateway (CGW)</td><td>An OpenVPN client on the laptop</td></tr>
+        <tr><td>AWS side</td><td>Virtual Private Gateway (VGW) or Transit Gateway</td><td>Client VPN endpoint, attached to a subnet or Transit Gateway</td></tr>
+        <tr><td>Path</td><td>Internet, encrypted (2 tunnels)</td><td>Internet, encrypted (TLS)</td></tr>
+        <tr><td>In the building</td><td>Armored car between two loading docks</td><td>A personal tunnel straight from your laptop</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>Chaining them.</b> Laptop &#x2192; Client VPN &#x2192; your VPC &#x2192; Site-to-Site VPN (VGW &#x2194; CGW) &#x2192; on-premises datacenter. One tunnel from the laptop reaches both AWS and the office.</div>
+</section>
+
+<section id="global">
+  <div class="sec-head">
+    <span class="eyebrow">7 &#xB7; Going global, faster</span>
+    <h2>CloudFront vs. S3 Transfer Acceleration vs. Global Accelerator</h2>
+    <p class="lead">All three let users enter AWS at the nearest edge location and then ride the AWS private network instead of the public internet. The difference is what happens at the edge and where the traffic ends up.</p>
+  </div>
+  <div class="tbl" role="img" aria-label="Three lanes. CloudFront: user to edge location with cache; the origin is contacted only on a cache miss. S3 Transfer Acceleration: user uploads to an edge location without caching, then over an optimized AWS path to one S3 bucket. Global Accelerator: user reaches two static anycast IPs at an edge location, then the AWS global network sends traffic to a healthy endpoint in Region A, with fast failover to Region B.">
+  <svg viewBox="0 0 960 430" xmlns="http://www.w3.org/2000/svg" style="display:block;min-width:820px;width:100%;height:auto">
+    <text x="50" y="24" text-anchor="middle" class="t-mono">USER</text>
+    <text x="150" y="24" text-anchor="middle" class="t-mono">PUBLIC INTERNET</text>
+    <text x="300" y="24" text-anchor="middle" class="t-mono">EDGE LOCATION</text>
+    <text x="537" y="24" text-anchor="middle" class="t-mono">AWS GLOBAL NETWORK</text>
+    <text x="835" y="24" text-anchor="middle" class="t-mono">DESTINATION</text>
+
+    <!-- Row 1: CloudFront -->
+    <rect x="8" y="36" width="944" height="124" rx="6" class="street"/>
+    <text x="20" y="56" class="t-lbl">Amazon CloudFront</text>
+    <text x="20" y="71" class="t-sub">keeps copies at the edge</text>
+    <circle cx="50" cy="100" r="9" class="person"/><rect x="41" y="112" width="18" height="22" rx="6" class="person"/>
+    <path d="M72 117 H238" class="flow" marker-start="url(#m1)" marker-end="url(#m1)"/>
+    <text x="155" y="138" text-anchor="middle" class="t-sub">cache hit: answered</text>
+    <text x="155" y="151" text-anchor="middle" class="t-sub">right at the edge</text>
+    <rect x="245" y="94" width="110" height="46" rx="4" class="locker"/>
+    <text x="300" y="113" text-anchor="middle" class="t-lbl">Edge location</text>
+    <text x="300" y="129" text-anchor="middle" class="t-sub">with a cache</text>
+    <path d="M355 117 H718" class="thin-d" marker-end="url(#m3)"/>
+    <text x="537" y="107" text-anchor="middle" class="t-sub">only on a cache miss</text>
+    <rect x="725" y="94" width="220" height="46" rx="4" class="box"/>
+    <text x="835" y="113" text-anchor="middle" class="t-lbl">Origin</text>
+    <text x="835" y="129" text-anchor="middle" class="t-sub">S3 bucket, ALB, EC2 or web server</text>
+
+    <!-- Row 2: S3 Transfer Acceleration -->
+    <rect x="8" y="168" width="944" height="124" rx="6" class="street"/>
+    <text x="20" y="188" class="t-lbl">S3 Transfer Acceleration</text>
+    <text x="20" y="203" class="t-sub">long-distance transfers to one bucket</text>
+    <circle cx="50" cy="232" r="9" class="person"/><rect x="41" y="244" width="18" height="22" rx="6" class="person"/>
+    <path d="M72 249 H238" class="flow" marker-end="url(#m1)"/>
+    <text x="155" y="270" text-anchor="middle" class="t-sub">upload big files</text>
+    <text x="155" y="283" text-anchor="middle" class="t-sub">from far away</text>
+    <rect x="245" y="226" width="110" height="46" rx="4" class="box"/>
+    <text x="300" y="245" text-anchor="middle" class="t-lbl">Edge location</text>
+    <text x="300" y="261" text-anchor="middle" class="t-sub">no caching</text>
+    <path d="M355 249 H716" class="dx" style="stroke:var(--accent)" marker-end="url(#m1)"/>
+    <text x="537" y="238" text-anchor="middle" class="t-sub">optimized AWS network path</text>
+    <text x="537" y="272" text-anchor="middle" class="t-mono">bucket.s3-accelerate.amazonaws.com</text>
+    <rect x="725" y="226" width="220" height="46" rx="4" class="box"/>
+    <text x="835" y="245" text-anchor="middle" class="t-lbl">One S3 bucket</text>
+    <text x="835" y="261" text-anchor="middle" class="t-sub">Transfer Acceleration turned on</text>
+
+    <!-- Row 3: Global Accelerator -->
+    <rect x="8" y="300" width="944" height="124" rx="6" class="street"/>
+    <text x="20" y="320" class="t-lbl">AWS Global Accelerator</text>
+    <text x="20" y="335" class="t-sub">static IPs + backbone to healthy endpoints</text>
+    <circle cx="50" cy="364" r="9" class="person"/><rect x="41" y="376" width="18" height="22" rx="6" class="person"/>
+    <path d="M72 381 H238" class="flow" marker-end="url(#m1)"/>
+    <rect x="84" y="392" width="142" height="20" rx="3" class="sign"/>
+    <text x="155" y="406" text-anchor="middle" class="t-mono">2 static anycast IPs</text>
+    <rect x="245" y="358" width="110" height="46" rx="4" class="box"/>
+    <text x="300" y="377" text-anchor="middle" class="t-lbl">Edge location</text>
+    <text x="300" y="393" text-anchor="middle" class="t-sub">no caching</text>
+    <path d="M355 381 H560 L716 356" class="dx" style="stroke:var(--accent)" marker-end="url(#m1)"/>
+    <path d="M560 381 L716 404" class="thin-d" marker-end="url(#m3)"/>
+    <text x="455" y="370" text-anchor="middle" class="t-sub">AWS global network</text>
+    <text x="640" y="410" text-anchor="middle" class="t-sub">failover</text>
+    <rect x="725" y="338" width="220" height="36" rx="4" class="box" style="stroke:var(--public);stroke-width:2"/>
+    <text x="835" y="361" text-anchor="middle" class="t-lbl">Region A &#xB7; healthy ALB/NLB/EC2</text>
+    <rect x="725" y="386" width="220" height="36" rx="4" class="box"/>
+    <text x="835" y="409" text-anchor="middle" class="t-sub">Region B &#xB7; takes over if A fails</text>
+  </svg>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th></th><th>CloudFront</th><th>S3 Transfer Acceleration</th><th>Global Accelerator</th></tr></thead>
+      <tbody>
+        <tr><td>Speeds up</td><td>Content delivery to viewers</td><td>File transfers to/from one S3 bucket</td><td>Any app traffic (TCP/UDP) to your endpoints</td></tr>
+        <tr><td>Caches?</td><td><b>Yes</b></td><td>No</td><td>No</td></tr>
+        <tr><td>Destination</td><td>Origin: S3, ALB, EC2, web server</td><td>An S3 bucket</td><td>ALB, NLB, EC2, Elastic IP, in one or many Regions</td></tr>
+        <tr><td>Signature feature</td><td>Edge caching</td><td><code>s3-accelerate</code> endpoint</td><td>2 static anycast IPs, fast failover</td></tr>
+        <tr><td>In the city</td><td>Pickup lockers with copies</td><td>Courier drop-off that rushes your parcel to one warehouse</td><td>A fixed address on the express lane to the nearest open branch</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>Exam clues.</b> "Cache", "static content", "video", "lower latency for viewers" &#x2192; CloudFront. "Users worldwide <em>upload</em> large files to a central bucket" &#x2192; S3 Transfer Acceleration. "Static IP addresses", "TCP/UDP", "multi-Region failover" &#x2192; Global Accelerator.</div>
+  <div class="hook"><b>DDoS shield built in.</b> <b>AWS Shield Standard</b> protects every AWS customer automatically, at no extra cost. <b>Global Accelerator</b>, <b>Route 53</b> and <b>CloudFront</b> get the most from it: full protection against all known network- and transport-layer DDoS attacks. Global Accelerator also hides your origin (ALB, EC2) behind its 2 static IPs, so attackers can&#x2019;t reach it directly.</div>
+</section>
+
+<section id="aws">
+  <div class="sec-head">
+    <span class="eyebrow">8 &#xB7; Keyword &#x2192; service</span>
+    <h2>AWS: if the question says&#x2026;</h2>
+    <p class="lead">Services are from the official CLF-C02 in-scope list or exam guide. VPC peering and gateway endpoints are features of Amazon VPC, not separate services.</p>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the service names in both tables. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>In the building</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="3">Inside your network</td></tr>
+        <tr><td>Logically isolated private network for your resources</td><td class="svc"><span class="ans">Amazon VPC</span></td><td class="an">The building</td></tr>
+        <tr><td>Split the network into tiers: public web tier, private database tier</td><td class="svc"><span class="ans">Subnets</span></td><td class="an">Floors</td></tr>
+        <tr><td>Allow resources in a VPC to communicate with the internet</td><td class="svc"><span class="ans">Internet Gateway</span></td><td class="an">Front door</td></tr>
+        <tr><td>Private instances need to download updates but must not be reachable</td><td class="svc"><span class="ans">NAT Gateway</span></td><td class="an">Outgoing mail slot</td></tr>
+        <tr><td>Distribute incoming traffic across several instances or AZs</td><td class="svc"><span class="ans">Elastic Load Balancing</span></td><td class="an">Lobby host sending visitors to free apartments</td></tr>
+        <tr><td>Route HTTP requests by URL path (/orders, /images) to different microservices</td><td class="svc"><span class="ans">Application Load Balancer</span></td><td class="an">Host who reads your reservation</td></tr>
+        <tr><td>Millions of TCP/UDP requests per second, ultra-low latency, static IP</td><td class="svc"><span class="ans">Network Load Balancer</span></td><td class="an">Stadium turnstiles</td></tr>
+        <tr><td>Send all traffic through a fleet of third-party firewall appliances</td><td class="svc"><span class="ans">Gateway Load Balancer</span></td><td class="an">Security checkpoint lines</td></tr>
+        <tr class="grp"><td colspan="3">Security</td></tr>
+        <tr><td>Instance-level firewall, stateful, allow rules only</td><td class="svc"><span class="ans">Security Group</span></td><td class="an">Apartment doorman</td></tr>
+        <tr><td>Subnet-level firewall, stateless, can deny a specific IP</td><td class="svc"><span class="ans">Network ACL</span></td><td class="an">Floor reception desk</td></tr>
+        <tr><td>Protection against DDoS attacks</td><td class="svc"><span class="ans">AWS Shield</span></td><td class="an">Crowd control for a mob at the door</td></tr>
+        <tr><td>Block web exploits such as SQL injection or cross-site scripting</td><td class="svc"><span class="ans">AWS WAF</span></td><td class="an">Inspector who opens each package, at CloudFront, the load balancer or API Gateway</td></tr>
+        <tr><td>Scan EC2 instances for software vulnerabilities and network exposure</td><td class="svc"><span class="ans">Amazon Inspector</span></td><td class="an">Building inspector</td></tr>
+        <tr class="grp"><td colspan="3">Names, speed and global reach</td></tr>
+        <tr><td>DNS, register a domain, route users based on health or latency</td><td class="svc"><span class="ans">Amazon Route 53</span></td><td class="an">City directory</td></tr>
+        <tr><td>Cache content close to users at edge locations; low latency for static files and video</td><td class="svc"><span class="ans">Amazon CloudFront</span></td><td class="an">Pickup lockers around the city</td></tr>
+        <tr><td>Improve global app performance over the AWS network, with static IP addresses</td><td class="svc"><span class="ans">AWS Global Accelerator</span></td><td class="an">Express lane on a private highway</td></tr>
+        <tr><td>Users around the world upload large files to one central S3 bucket faster</td><td class="svc"><span class="ans">S3 Transfer Acceleration</span></td><td class="an">Courier drop-off that rushes parcels to one warehouse</td></tr>
+        <tr><td>Create, publish and manage APIs</td><td class="svc"><span class="ans">Amazon API Gateway</span></td><td class="an">Managed order counter, outside your building</td></tr>
+        <tr class="grp"><td colspan="3">Route 53 routing policies</td></tr>
+        <tr><td>One resource serves the domain</td><td class="svc"><span class="ans">Simple</span></td><td class="an">Always the same address</td></tr>
+        <tr><td>Send 10% of users to a new version (A/B test, gradual rollout)</td><td class="svc"><span class="ans">Weighted</span></td><td class="an">70 / 30 split</td></tr>
+        <tr><td>Users go to the Region that answers fastest</td><td class="svc"><span class="ans">Latency</span></td><td class="an">Fastest trip</td></tr>
+        <tr><td>Active-passive: use the backup site only when the primary is unhealthy</td><td class="svc"><span class="ans">Failover</span></td><td class="an">Main shop, then backup</td></tr>        <tr class="grp"><td colspan="3">Connecting other networks</td></tr>
+        <tr><td>Encrypted connection from your office to AWS over the internet; quick to set up</td><td class="svc"><span class="ans">AWS Site-to-Site VPN</span></td><td class="an">Armored car on public roads</td></tr>
+        <tr><td>VPN concentrator on the AWS side, attached to the VPC</td><td class="svc"><span class="ans">Virtual Private Gateway (VGW)</span></td><td class="an">Loading dock on your building</td></tr>
+        <tr><td>Represents your on-premises VPN device in AWS</td><td class="svc"><span class="ans">Customer Gateway (CGW)</span></td><td class="an">Loading dock at your office</td></tr>
+        <tr><td>Individual remote employees connect securely to the VPC</td><td class="svc"><span class="ans">AWS Client VPN</span></td><td class="an">Personal tunnel from each laptop (OpenVPN)</td></tr>
+        <tr><td>Dedicated private connection; consistent performance; not over the internet</td><td class="svc"><span class="ans">AWS Direct Connect</span></td><td class="an">Your own private road</td></tr>
+        <tr><td>Connect many VPCs and on-premises networks through one central hub, without using the public internet</td><td class="svc"><span class="ans">AWS Transit Gateway</span></td><td class="an">Central bus terminal between buildings</td></tr>
+        <tr><td>Connect two VPCs privately, even across accounts or Regions</td><td class="svc"><span class="ans">VPC peering</span></td><td class="an">Skybridge</td></tr>
+        <tr><td>Private subnet reaches S3 or DynamoDB without NAT or the internet</td><td class="svc"><span class="ans">Gateway endpoint</span></td><td class="an">Private chute to the warehouse</td></tr>
+        <tr><td>Reach AWS services or another VPC's service privately, without the internet</td><td class="svc"><span class="ans">AWS PrivateLink</span></td><td class="an">Branch counter of the shop, on your floor</td></tr>
+        <tr><td>Expose your service privately to thousands of VPCs: provider uses a Network Load Balancer, consumer gets an ENI</td><td class="svc"><span class="ans">PrivateLink endpoint service</span></td><td class="an">Shop's front desk &#x2192; private corridor &#x2192; branch counter</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>VPN vs. Direct Connect is a classic trap.</b> "Quick to set up, low cost, encrypted over the internet" &#x2192; VPN. "Dedicated, consistent performance, private line" &#x2192; Direct Connect.</div>
+</section>
+
+<section id="gcp">
+  <div class="sec-head">
+    <span class="eyebrow">9 &#xB7; Same building, Google signage</span>
+    <h2>Google Cloud Digital Leader</h2>
+    <p class="lead">The CDL guide asks for basic concepts (section 1.2) and what each network product is for (section 5.2). The AWS column lets you study both exams at once.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Google Cloud</th><th>AWS equivalent</th></tr></thead>
+      <tbody>
+        <tr><td>Private, isolated network for your cloud resources</td><td class="svc"><span class="ans">Cloud VPC</span></td><td class="an">Amazon VPC. A Google VPC is global; its subnets are regional.</td></tr>
+        <tr><td>Allow or deny traffic to resources by rules</td><td class="svc"><span class="ans">Firewall rules</span></td><td class="an">Security Groups / Network ACLs</td></tr>
+        <tr><td>Encrypted connection from on-premises over the internet</td><td class="svc"><span class="ans">Cloud VPN</span></td><td class="an">Site-to-Site VPN</td></tr>
+        <tr><td>Dedicated, high-bandwidth private connection to Google</td><td class="svc"><span class="ans">Cloud Interconnect</span></td><td class="an">Direct Connect</td></tr>
+        <tr><td>DDoS protection and web application firewall</td><td class="svc"><span class="ans">Cloud Armor</span></td><td class="an">AWS Shield + AWS WAF</td></tr>
+        <tr><td>Spread traffic across instances; works with autoscaling</td><td class="svc"><span class="ans">Cloud Load Balancing</span></td><td class="an">Elastic Load Balancing</td></tr>
+        <tr><td>Check who the user is before giving access to an app, without a VPN</td><td class="svc"><span class="ans">Identity-Aware Proxy</span></td><td class="an">Not tested on the CLF exam</td></tr>
+        <tr><td>Regions, zones, edge locations</td><td class="svc"><span class="ans">Same names</span></td><td class="an">Regions, Availability Zones, edge locations</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The four basic concepts in CDL section 1.2</h3>
+  <div class="key">
+    <div class="k"><b>IP address</b><span class="an">street address</span><p>The number that identifies a machine on a network.</p></div>
+    <div class="k"><b>DNS</b><span class="an">phone book</span><p>Turns a name (google.com) into an IP address.</p></div>
+    <div class="k"><b>Latency</b><span class="an">travel time</span><p>How long one trip takes. Closer regions and edge locations mean lower latency.</p></div>
+    <div class="k"><b>Bandwidth</b><span class="an">number of lanes</span><p>How much data can travel at the same time.</p></div>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html">AWS CLF-C02 exam guide, Domain 3</a> &#xB7; <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/clf-02-in-scope-services.html">CLF-C02 in-scope services</a> &#xB7; <a href="https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html">Amazon VPC: security groups vs. network ACLs</a> &#xB7; <a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html">NAT gateways</a> &#xB7; <a href="https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html">How VPC peering works</a> &#xB7; <a href="https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html">PrivateLink and VPC endpoints</a> &#xB7; <a href="https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html">AWS WAF protected resources</a> &#xB7; <a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html">Route 53 routing policies</a> &#xB7; <a href="https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-share-your-services.html">Share your services through PrivateLink</a> &#xB7; <a href="https://docs.aws.amazon.com/vpn/latest/s2svpn/how_it_works.html">How Site-to-Site VPN works</a> &#xB7; <a href="https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html">What is AWS Client VPN?</a> &#xB7; <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html">Application Load Balancers</a> &#xB7; <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html">Network Load Balancers</a> &#xB7; <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html">Gateway Load Balancers</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html">S3 Transfer Acceleration</a> &#xB7; <a href="https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html">What is AWS Global Accelerator?</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html">How CloudFront delivers content</a> &#xB7;<a href="https://services.google.com/fh/files/misc/cloud_digital_leader_exam_guide_english.pdf">Cloud Digital Leader exam guide (Aug 2026)</a></span>
+  <span>The building analogies are memory aids, not official definitions.</span>
+</footer>
+</div>
+
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('.ans');
+    if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target;
+    if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}
+  });
+})();
+</script>
+
+</html>

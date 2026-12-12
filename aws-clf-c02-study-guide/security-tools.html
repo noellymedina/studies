@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AWS Security Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-column system; the building's security staff, grouped by the question each one answers. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A; --waf-soft:#F7E2DC;
+  --violet:#6A4FA3; --violet-soft:#ECE6F6;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F;
+  --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F;
+  --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* four question groups */
+.groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;width:min(1440px,calc(100vw - 48px));margin-inline:calc((100% - min(1440px,calc(100vw - 48px))) / 2)}
+@media (max-width:1300px){.groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.groups{grid-template-columns:1fr}}
+.grp{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.grp-h{padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.grp-h .q{font-family:var(--f-display);font-weight:800;font-size:19px}
+.grp-h small{font-size:13px;color:var(--muted)}
+.g1 .grp-h{background:var(--accent-soft)} .g1 .q{color:var(--accent)}
+.g2 .grp-h{background:var(--public-soft)} .g2 .q{color:var(--public)}
+.g3 .grp-h{background:var(--waf-soft)} .g3 .q{color:var(--waf)}
+.g4 .grp-h{background:var(--violet-soft)} .g4 .q{color:var(--violet)}
+.sub-list{margin:2px 0;padding-left:18px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.sub-list b{color:var(--ink)}
+.g5 .grp-h{background:var(--bg);border-bottom:2px solid var(--ink)} .g5 .q{color:var(--ink)} .g5 .an{color:var(--ink)}
+.tool{padding:12px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.tool b{font-family:var(--f-display);font-size:16px}
+.tool .an{font-size:13.5px;font-weight:600}
+.g1 .an{color:var(--accent)} .g2 .an{color:var(--public)} .g3 .an{color:var(--waf)} .g4 .an{color:var(--violet)}
+.tool p{font-size:13.5px;color:var(--muted)}
+.tool .clue{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.fig svg{display:block;min-width:780px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--ink)}
+svg .t-title{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .t-lbl{font-size:12.5px;font-weight:600}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .t-mono{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .src{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+svg .b-blue{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .b-red{fill:var(--waf-soft);stroke:var(--waf);stroke-width:1.5}
+svg .b-violet{fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.5}
+svg .b-green{fill:var(--public-soft);stroke:var(--public);stroke-width:1.5}
+svg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .ln-v{stroke:var(--violet);stroke-width:2;fill:none}
+svg .ln-a{stroke:var(--accent);stroke-width:2.5;fill:none}
+svg .ln-d{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+svg .ar-m{fill:var(--muted)} svg .ar-v{fill:var(--violet)} svg .ar-a{fill:var(--accent)}
+svg .person{fill:var(--muted)}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.cmp td:first-child{font-weight:600}
+tr.sep td{background:var(--accent-soft);font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-block:6px}
+
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+.fig-wide{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto;width:min(1240px,calc(100vw - 48px));margin-inline:calc((100% - min(1240px,calc(100vw - 48px))) / 2)}
+.fig-wide svg{display:block;min-width:900px;width:100%;height:auto}
+td.q{font-family:var(--f-display);font-weight:700}
+svg .h{font-family:var(--f-display);font-weight:800;font-size:19px}
+svg .h2{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .sub{font-size:12px;font-weight:600}
+svg .t{font-size:12px;fill:var(--muted)}
+svg .lbl{font-size:13px;font-weight:600}
+svg .mono{font-family:var(--f-mono);font-size:11px}
+svg .ask{font-family:var(--f-display);font-weight:700;font-size:13.5px}
+svg .white{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .floor{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+svg .cw{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+svg .ct{fill:var(--private-soft);stroke:var(--private);stroke-width:2;stroke-dasharray:7 5}
+svg .xr{fill:var(--violet-soft);stroke:var(--violet);stroke-width:2}
+svg .insp{fill:var(--waf-soft);stroke:var(--waf);stroke-width:2}
+svg .cfg{fill:var(--public-soft);stroke:var(--public);stroke-width:2}
+svg .ta{fill:var(--violet-soft);stroke:var(--violet);stroke-width:2}
+svg .bld{fill:none;stroke:var(--accent);stroke-width:3.5}
+svg .c-acc{fill:var(--accent)} svg .c-red{fill:var(--waf)} svg .c-grn{fill:var(--public)} svg .c-amb{fill:var(--private)} svg .c-vio{fill:var(--violet)}
+svg .s-acc{stroke:var(--accent);fill:none} svg .s-red{stroke:var(--waf);fill:none} svg .s-vio{stroke:var(--violet);fill:none} svg .s-grn{stroke:var(--public);fill:none} svg .s-ink{stroke:var(--ink);fill:none}
+svg .dot{stroke:var(--accent);stroke-width:2;fill:none;stroke-dasharray:3 5}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="ar-m"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="ar-v"/></marker>
+    <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="ar-a"/></marker>
+  </defs>
+</svg>
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><span aria-current="page">4 &#xB7; Security tools</span><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><a href="ai-services.html">8 &#xB7; AI services</a><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 Domain 2 (30%)</span>
+  <h1>The building's security staff</h1>
+  <p class="lead">Twenty-one names, five questions. Sort each tool by the question it answers and most of the confusion goes away.</p>
+</header>
+
+<section id="monitoring">
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; Watching and auditing</span>
+    <h2>Who keeps an eye on the building</h2>
+    <p class="lead">Every tool in this picture answers one question about the building: live numbers, the sign-in book, the guard, one delivery's route, the software inside, the change history, sensitive papers, the control room, the detective, and an outside expert's checklist.</p>
+  </div>
+  <div class="fig-wide" role="img" aria-label="Building diagram. Left: CloudWatch is the control room, with a live chart and an alarm at 80% CPU; CloudTrail is the sign-in book recording who did what and when. Center, the AWS account as a building: EC2 and Lambda apartments with CloudWatch sensors; X-Ray follows one request through API Gateway, Lambda, DynamoDB and a slow payment API; RDS and a security group; Amazon Inspector looks for known software flaws and open windows; AWS Config records that port 22 was closed Monday, open and noncompliant Tuesday, fixed Wednesday. Right: Trusted Advisor is the visiting consultant with a checklist of cost optimization, performance, security, fault tolerance, service limits and operational excellence. Below CloudTrail, GuardDuty watches the logs for attacks; on the right, Macie looks for sensitive data in S3. Along the bottom, Security Hub collects all findings and Detective investigates the root cause. At the very bottom, AWS Systems Manager is the building superintendent: an SSM Agent on each EC2 instance or on-premises server runs its orders, with Session Manager, Run Command, Patch Manager and Parameter Store; Inspector uses the agent to list software and Config uses SSM Automation to fix noncompliant resources.">
+  <svg viewBox="0 0 1000 1166" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="c-grn"/></marker>
+      <marker id="avi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="c-vio"/></marker>
+    </defs>
+
+    <!-- CloudWatch -->
+    <rect x="16" y="16" width="252" height="332" rx="8" class="cw"/>
+    <text x="30" y="46" class="h" style="fill:var(--accent)">CloudWatch</text>
+    <text x="30" y="66" class="sub">= the control room</text>
+    <rect x="30" y="80" width="224" height="98" rx="4" class="white" style="stroke:var(--accent)"/>
+    <path d="M36 110 H248" class="s-red" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="38" y="104" class="mono" style="fill:var(--waf)">alarm at 80% CPU</text>
+    <polyline points="40,166 70,160 98,163 124,154 150,157 172,142 192,122 206,104 218,128 230,146 248,150" class="s-acc" stroke-width="2.5"/>
+    <circle cx="206" cy="104" r="5" class="c-red"/>
+    <text x="30" y="200" class="t">Sensors in every apartment send</text>
+    <text x="30" y="216" class="t">metrics (CPU, disk, requests) and logs.</text>
+    <text x="30" y="240" class="t">Dashboards show them live.</text>
+    <text x="30" y="264" class="t">An alarm rings when a number crosses</text>
+    <text x="30" y="280" class="t">a limit, and can trigger an action.</text>
+    <text x="30" y="316" class="ask" style="fill:var(--accent)">Asks: "How is it doing</text>
+    <text x="30" y="334" class="ask" style="fill:var(--accent)">right now?"</text>
+
+    <!-- CloudTrail -->
+    <rect x="16" y="366" width="252" height="276" rx="8" class="ct"/>
+    <text x="30" y="396" class="h" style="fill:var(--private)">CloudTrail</text>
+    <text x="30" y="416" class="sub">= the sign-in book at the door</text>
+    <text x="30" y="446" class="mono">09:14 ana  StopInstances</text>
+    <text x="30" y="464" class="mono">09:20 bot  CreateBucket</text>
+    <text x="30" y="482" class="mono">09:31 joe  DeleteSecurityGroup</text>
+    <text x="30" y="512" class="t">Records every action (API call):</text>
+    <text x="30" y="528" class="t">who did what, and when.</text>
+    <text x="30" y="552" class="t">Event history: last 90 days, free.</text>
+    <text x="30" y="568" class="t">A trail keeps more, in S3.</text>
+    <text x="30" y="616" class="ask" style="fill:var(--private)">Asks: "Who did it?"</text>
+    <path d="M268 500 H296" class="s-ink" stroke-width="1.5"/>
+    <rect x="294" y="466" width="12" height="68" rx="2" class="c-acc"/>
+
+    <!-- Building -->
+    <rect x="300" y="16" width="420" height="768" rx="6" class="bld"/>
+    <text x="318" y="46" class="h2" style="font-size:17px">Your AWS account = the building</text>
+
+    <!-- floor A -->
+    <rect x="316" y="62" width="388" height="150" rx="6" class="floor"/>
+    <rect x="328" y="74" width="180" height="126" rx="4" class="white"/>
+    <text x="340" y="96" class="lbl">EC2 instance</text>
+    <rect x="434" y="80" width="48" height="18" rx="9" style="fill:var(--ink)"/><text x="458" y="93" text-anchor="middle" class="mono" style="fill:var(--surface);font-size:10px">SSM</text>
+    <polyline points="344,150 358,132 372,154 386,132 400,150" class="s-ink" stroke-width="1.5"/>
+    <circle cx="372" cy="144" r="22" class="s-red" stroke-width="3"/>
+    <path d="M388 160 L404 178" class="s-red" stroke-width="5" stroke-linecap="round"/>
+    <text x="340" y="194" class="mono" style="fill:var(--waf)">known flaw (CVE)</text>
+    <path d="M430 104 L442 112 L442 150 L430 158 Z" class="white" style="stroke:var(--waf)"/>
+    <rect x="442" y="112" width="48" height="38" class="white" style="fill:var(--accent-soft);stroke:var(--waf)"/>
+    <text x="466" y="168" text-anchor="middle" class="mono" style="fill:var(--waf)">open</text>
+    <text x="466" y="182" text-anchor="middle" class="mono" style="fill:var(--waf)">window</text>
+    <circle cx="496" cy="86" r="6" class="c-acc"/>
+    <rect x="516" y="74" width="176" height="126" rx="4" class="white"/>
+    <text x="528" y="96" class="lbl">Lambda function</text>
+    <text x="528" y="118" class="t">also scanned by Inspector,</text>
+    <text x="528" y="134" class="t">like container images in ECR</text>
+    <circle cx="680" cy="86" r="6" class="c-acc"/>
+
+    <!-- floor B: X-Ray -->
+    <rect x="316" y="226" width="388" height="204" rx="6" class="xr"/>
+    <text x="330" y="250" class="h2" style="fill:var(--violet)">AWS X-Ray = a GPS tracker on one delivery</text>
+    <circle cx="338" cy="318" r="8" class="c-vio"/>
+    <path d="M346 318 H358" class="s-vio" stroke-width="2.5" marker-end="url(#avi)"/>
+    <rect x="360" y="296" width="96" height="44" rx="4" class="white"/>
+    <text x="408" y="314" text-anchor="middle" class="sub">API Gateway</text>
+    <text x="408" y="330" text-anchor="middle" class="mono">20 ms</text>
+    <path d="M456 318 H474" class="s-vio" stroke-width="2.5" marker-end="url(#avi)"/>
+    <rect x="476" y="296" width="96" height="44" rx="4" class="white"/>
+    <text x="524" y="314" text-anchor="middle" class="sub">Lambda</text>
+    <text x="524" y="330" text-anchor="middle" class="mono">45 ms</text>
+    <path d="M572 312 L590 296" class="s-vio" stroke-width="2.5" marker-end="url(#avi)"/>
+    <path d="M572 326 L590 344" class="s-vio" stroke-width="2.5" marker-end="url(#avi)"/>
+    <rect x="592" y="268" width="100" height="40" rx="4" class="white"/>
+    <text x="642" y="284" text-anchor="middle" class="sub">DynamoDB</text>
+    <text x="642" y="300" text-anchor="middle" class="mono">8 ms</text>
+    <rect x="592" y="330" width="100" height="40" rx="4" class="white" style="fill:var(--waf-soft);stroke:var(--waf);stroke-width:2"/>
+    <text x="642" y="346" text-anchor="middle" class="sub" style="fill:var(--waf)">Payment API</text>
+    <text x="642" y="362" text-anchor="middle" class="mono" style="fill:var(--waf)">1.9 s  slow!</text>
+    <text x="330" y="392" class="t">Follows one request through every service it touches</text>
+    <text x="330" y="408" class="t">(the trace map) and shows where it got slow or failed.</text>
+    <text x="330" y="424" class="ask" style="fill:var(--violet)">Asks: "Where in the chain is the problem?"</text>
+
+    <!-- floor C -->
+    <rect x="316" y="444" width="388" height="94" rx="6" class="floor"/>
+    <rect x="328" y="456" width="180" height="70" rx="4" class="white"/>
+    <text x="340" y="478" class="lbl">RDS database</text>
+    <circle cx="496" cy="468" r="6" class="c-acc"/>
+    <rect x="516" y="456" width="176" height="70" rx="4" class="white"/>
+    <text x="528" y="478" class="lbl">Security group</text>
+    <text x="528" y="498" class="t">a door rule that Config and</text>
+    <text x="528" y="514" class="t">Trusted Advisor both check</text>
+    <circle cx="680" cy="468" r="6" class="c-acc"/>
+
+    <!-- CloudWatch sensor lines -->
+    <path d="M268 150 C 290 150, 296 92, 320 70 H680" class="dot"/>
+    <path d="M268 290 C 292 290, 296 452, 320 450 H680" class="dot"/>
+
+    <!-- Inspector -->
+    <rect x="316" y="552" width="388" height="92" rx="6" class="insp"/>
+    <text x="330" y="576" class="h2" style="fill:var(--waf)">Amazon Inspector = the building inspector</text>
+    <text x="330" y="596" class="t">Goes inside EC2, Lambda and container images looking for</text>
+    <text x="330" y="612" class="t">known software flaws and open windows (network exposure).</text>
+    <text x="330" y="632" class="ask" style="fill:var(--waf)">Asks: "Is the software vulnerable?"</text>
+
+    <!-- Config -->
+    <rect x="316" y="656" width="388" height="118" rx="6" class="cfg"/>
+    <text x="330" y="680" class="h2" style="fill:var(--public)">AWS Config = the records office</text>
+    <rect x="330" y="692" width="108" height="46" rx="4" class="white"/>
+    <text x="340" y="710" class="mono">Mon &#xB7; port 22</text>
+    <text x="340" y="728" class="mono" style="fill:var(--public)">closed &#x2713;</text>
+    <path d="M438 715 H448" class="s-grn" stroke-width="2" marker-end="url(#ag)"/>
+    <rect x="450" y="692" width="138" height="46" rx="4" class="white" style="fill:var(--waf-soft);stroke:var(--waf);stroke-width:2"/>
+    <text x="458" y="710" class="mono">Tue &#xB7; port 22</text>
+    <text x="458" y="728" class="mono" style="fill:var(--waf)">open &#x2717; rule broken</text>
+    <path d="M588 715 H598" class="s-grn" stroke-width="2" marker-end="url(#ag)"/>
+    <rect x="600" y="692" width="94" height="46" rx="4" class="white"/>
+    <text x="606" y="710" class="mono">Wed &#xB7; port 22</text>
+    <text x="606" y="728" class="mono" style="fill:var(--public)">fixed &#x2713;</text>
+    <text x="330" y="762" class="ask" style="fill:var(--public)">Asks: "What changed, and does it follow my rules?"</text>
+
+    <!-- Trusted Advisor -->
+    <rect x="736" y="16" width="248" height="530" rx="8" class="ta"/>
+    <text x="750" y="46" class="h" style="fill:var(--violet)">Trusted Advisor</text>
+    <text x="750" y="66" class="sub">= the visiting consultant</text>
+    <text x="750" y="90" class="t">Checks how the account is set up</text>
+    <text x="750" y="106" class="t">and hands you a checklist based</text>
+    <text x="750" y="122" class="t">on AWS best practices:</text>
+    <rect x="750" y="136" width="220" height="324" rx="6" class="white" style="stroke:var(--violet)"/>
+    <circle cx="768" cy="162" r="7" class="c-amb"/><text x="784" y="166" class="lbl">Cost optimization</text><text x="784" y="183" class="t">paying for an empty room</text>
+    <circle cx="768" cy="214" r="7" class="c-grn"/><text x="784" y="218" class="lbl">Performance</text><text x="784" y="235" class="t">elevator is fast enough</text>
+    <circle cx="768" cy="266" r="7" class="c-red"/><text x="784" y="270" class="lbl">Security</text><text x="784" y="287" class="t">no MFA on the master key</text>
+    <circle cx="768" cy="318" r="7" class="c-amb"/><text x="784" y="322" class="lbl">Fault tolerance</text><text x="784" y="339" class="t">only one staircase (one AZ)</text>
+    <circle cx="768" cy="370" r="7" class="c-amb"/><text x="784" y="374" class="lbl">Service limits</text><text x="784" y="391" class="t">building almost at capacity</text>
+    <circle cx="768" cy="422" r="7" class="c-grn"/><text x="784" y="426" class="lbl">Operational excellence</text><text x="784" y="443" class="t">routines are in order</text>
+    <text x="750" y="492" class="ask" style="fill:var(--violet)">Asks: "What should I improve?"</text>
+    <text x="750" y="516" class="t">Basic plan: all service-limit checks</text>
+    <text x="750" y="532" class="t">plus a few security / fault-tolerance.</text>
+
+    <!-- gates: Network Firewall + WAF -->
+    <rect x="16" y="800" width="252" height="80" rx="8" class="floor"/>
+    <text x="30" y="824" class="lbl">Outside traffic</text>
+    <text x="30" y="842" class="t">internet, VPN, Direct Connect,</text>
+    <text x="30" y="858" class="t">other VPCs</text>
+    <path d="M268 840 H296" class="s-ink" stroke-width="2"/>
+    <rect x="300" y="800" width="206" height="80" rx="8" class="white" style="stroke:var(--ink);stroke-width:2"/>
+    <text x="312" y="822" class="h2">Network Firewall</text>
+    <text x="312" y="839" class="sub">= checkpoint at the gates</text>
+    <text x="312" y="856" class="t">all traffic in/out of the VPC,</text>
+    <text x="312" y="871" class="t">any protocol, intrusion prevention</text>
+    <path d="M403 800 V788" class="s-ink" stroke-width="2"/>
+    <rect x="514" y="800" width="206" height="80" rx="8" class="insp" style="fill:var(--surface)"/>
+    <text x="526" y="822" class="h2" style="fill:var(--waf)">AWS WAF</text>
+    <text x="526" y="839" class="sub">= inspector at the web counter</text>
+    <text x="526" y="856" class="t">reads web (HTTP) requests: SQL</text>
+    <text x="526" y="871" class="t">injection, XSS, bad IPs, countries</text>
+    <path d="M506 840 H514" class="s-ink" stroke-width="2"/>
+    <rect x="736" y="800" width="248" height="80" rx="8" class="floor"/>
+    <text x="750" y="824" class="lbl">Which gate guard?</text>
+    <text x="750" y="842" class="t">Whole-VPC traffic, any protocol</text>
+    <text x="750" y="858" class="t">&#x2192; Network Firewall</text>
+    <text x="750" y="874" class="t">Attacks on a web app &#x2192; WAF</text>
+
+    <!-- GuardDuty (under CloudTrail) -->
+    <path d="M142 642 V652" class="s-vio" stroke-width="2" marker-end="url(#avi)"/>
+    <rect x="16" y="656" width="252" height="132" rx="8" class="white" style="stroke:var(--violet);stroke-width:2"/>
+    <text x="30" y="682" class="h" style="fill:var(--violet);font-size:17px">GuardDuty</text>
+    <text x="30" y="700" class="sub">= the guard watching the cameras</text>
+    <text x="30" y="720" class="t">Reads CloudTrail, VPC Flow Logs and</text>
+    <text x="30" y="736" class="t">DNS logs; raises the alarm on stolen</text>
+    <text x="30" y="752" class="t">keys, crypto-mining or malware.</text>
+    <text x="30" y="776" class="ask" style="fill:var(--violet)">Asks: "Is someone attacking?"</text>
+
+    <!-- Macie (right column) -->
+    <rect x="736" y="680" width="248" height="108" rx="8" class="white" style="stroke:var(--violet);stroke-width:2"/>
+    <text x="750" y="704" class="h" style="fill:var(--violet);font-size:17px">Macie</text>
+    <text x="750" y="722" class="sub">= auditor hunting for confidential</text>
+    <text x="750" y="738" class="sub">papers in the S3 storage room</text>
+    <text x="750" y="756" class="t">finds PII and risky public buckets</text>
+    <text x="750" y="778" class="ask" style="fill:var(--violet)">Asks: "Is sensitive data exposed?"</text>
+
+    <!-- bottom row: what happens with findings -->
+    <rect x="16" y="898" width="252" height="100" rx="8" class="floor"/>
+    <text x="30" y="920" class="lbl">When something is wrong:</text>
+    <text x="30" y="940" class="t">1. GuardDuty raises the alarm</text>
+    <text x="30" y="958" class="t">2. Detective finds the root cause</text>
+    <text x="30" y="976" class="t">3. Security Hub shows everything</text>
+    <text x="30" y="992" class="t">    in one place</text>
+
+    <rect x="300" y="898" width="420" height="100" rx="8" class="cw"/>
+    <text x="314" y="922" class="h2" style="fill:var(--accent)">AWS Security Hub = the security control room</text>
+    <text x="314" y="942" class="t">One wall of screens: collects findings from GuardDuty,</text>
+    <text x="314" y="958" class="t">Inspector and Macie, and checks your setup against</text>
+    <text x="314" y="974" class="t">standards like CIS and PCI DSS.</text>
+    <text x="314" y="992" class="ask" style="fill:var(--accent)">Asks: "What's our overall security picture?"</text>
+
+    <rect x="736" y="898" width="248" height="100" rx="8" class="white" style="stroke:var(--violet);stroke-width:2"/>
+    <text x="750" y="922" class="h" style="fill:var(--violet);font-size:17px">Detective</text>
+    <text x="750" y="940" class="sub">= the detective after the alarm</text>
+    <text x="750" y="958" class="t">behavior graph from logs and</text>
+    <text x="750" y="974" class="t">GuardDuty findings</text>
+    <text x="750" y="992" class="ask" style="fill:var(--violet)">Asks: "How and why did it happen?"</text>
+
+    <!-- Systems Manager row -->
+    <rect x="16" y="1014" width="968" height="144" rx="8" class="floor" style="stroke:var(--ink);stroke-width:2"/>
+    <rect x="30" y="1026" width="48" height="18" rx="9" style="fill:var(--ink)"/><text x="54" y="1039" text-anchor="middle" class="mono" style="fill:var(--surface);font-size:10px">SSM</text>
+    <text x="86" y="1041" class="h" style="font-size:17px">AWS Systems Manager</text>
+    <text x="30" y="1062" class="sub">= the building superintendent</text>
+    <text x="30" y="1082" class="t">An SSM Agent (the dark badge) lives on</text>
+    <text x="30" y="1098" class="t">each EC2 instance, on-premises server</text>
+    <text x="30" y="1114" class="t">or VM, and carries out the orders.</text>
+    <text x="30" y="1142" class="ask">Asks: "How do I run all my servers?"</text>
+
+    <text x="310" y="1044" class="lbl">Session Manager</text>
+    <text x="310" y="1060" class="t">get inside without SSH, bastion</text>
+    <text x="310" y="1076" class="t">hosts or open inbound ports</text>
+    <text x="310" y="1102" class="lbl">Run Command</text>
+    <text x="310" y="1118" class="t">one order, run remotely on</text>
+    <text x="310" y="1134" class="t">many servers at once</text>
+    <text x="516" y="1044" class="lbl">Patch Manager</text>
+    <text x="516" y="1060" class="t">patches at scale: repairs the</text>
+    <text x="516" y="1076" class="t">weak spots Inspector finds</text>
+    <text x="516" y="1102" class="lbl">Parameter Store</text>
+    <text x="516" y="1118" class="t">key cabinet for the settings</text>
+    <text x="516" y="1134" class="t">and passwords apps use</text>
+
+    <rect x="736" y="1024" width="236" height="124" rx="6" class="white" style="stroke:var(--ink)"/>
+    <text x="750" y="1046" class="lbl">How it ties in</text>
+    <text x="750" y="1066" class="t">Inspector lists installed software</text>
+    <text x="750" y="1082" class="t">through the SSM Agent</text>
+    <text x="750" y="1102" class="t">Config fixes broken rules with</text>
+    <text x="750" y="1118" class="t">SSM Automation runbooks</text>
+    <text x="750" y="1138" class="t">Agent logs can go to CloudWatch</text>
+
+    <!-- legend -->
+    <circle cx="752" cy="590" r="6" class="c-acc"/><text x="766" y="594" class="t">CloudWatch sensor</text>
+    <path d="M744 620 H762" class="s-vio" stroke-width="2.5" marker-end="url(#avi)"/><text x="766" y="624" class="t">X-Ray trace of one request</text>
+    <circle cx="752" cy="654" r="6" class="c-grn"/><text x="766" y="658" class="t">OK</text>
+    <circle cx="812" cy="654" r="6" class="c-amb"/><text x="826" y="658" class="t">Investigate</text>
+    <circle cx="904" cy="654" r="6" class="c-red"/><text x="918" y="658" class="t">Action</text>
+  </svg>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; Five questions</span>
+    <h2>Who does what</h2>
+  </div>
+  <div class="groups">
+
+    <div class="grp g1">
+      <div class="grp-h"><span class="q">Who are you?</span><small>Signing people in: identity</small></div>
+      <div class="tool"><b>IAM Identity Center</b><span class="an">Staff badge that opens every office building</span><p>One sign-in for your <b>employees</b> to many AWS accounts and business apps. Formerly AWS Single Sign-On.</p><span class="clue">"workforce", "single sign-on", "multiple accounts"</span></div>
+      <div class="tool"><b>Amazon Cognito</b><span class="an">Customer loyalty card for your app</span><p>Sign-up and sign-in for <b>your app's customers</b> on web and mobile, including Google, Apple or Facebook login.</p><span class="clue">"app users", "mobile", "social login", "millions of users"</span></div>
+      <div class="tool"><b>AWS Directory Service</b><span class="an">The company's existing staff register, in AWS</span><p>Microsoft Active Directory in AWS: a managed AD, AD Connector to reach your on-premises AD, or the low-cost Simple AD.</p><span class="clue">"Active Directory", "Microsoft AD", "LDAP"</span></div>
+    </div>
+
+    <div class="grp g2">
+      <div class="grp-h"><span class="q">Are my keys in order?</span><small>Auditing your IAM setup and account activity</small></div>
+      <div class="tool"><b>IAM Credentials report</b><span class="an">The master key list for the whole building</span><p>A CSV of <b>every user in the account</b> and the state of their passwords, access keys and MFA. Account-level.</p><span class="clue">"all users", "audit credentials", "MFA status", "account-level"</span></div>
+      <div class="tool"><b>IAM Access Advisor</b><span class="an">Which doors this badge actually opened, and when</span><p>Shows the services a <b>specific user or role</b> is allowed to use and when it last used them, so you can remove unused permissions (least privilege).</p><span class="clue">"last accessed", "unused permissions", "least privilege", "user-level"</span></div>
+      <div class="tool"><b>IAM Access Analyzer</b><span class="an">Checks which doors open to strangers</span><p>Finds resources (S3 buckets, IAM roles, KMS keys, Lambda functions and more) that are <b>shared outside your account or organization</b>, flags unused roles, keys and permissions, and validates IAM policies.</p><span class="clue">"shared with an external entity", "public or cross-account access", "unused access"</span></div>
+      <div class="tool"><b>AWS CloudTrail</b><span class="an">The sign-in book at the door</span><p>Records every action (API call) in the account, from the console, CLI or SDKs: <b>who</b> did what, and when. Event history keeps 90 days free; a trail stores more in S3. Log files are <b>encrypted by default</b> (SSE-S3), or with your own KMS key if you choose.</p><span class="clue">"governance, compliance and auditing of account activity", "who deleted", "API calls", "audit trail", "account activity"</span></div>
+      <div class="tool"><b>AWS Config</b><span class="an">The records office with the change history</span><p>Records how each resource is configured and how that changes over time, and flags resources that break your rules as <b>noncompliant</b>.</p><span class="clue">"configuration history", "compliance", "noncompliant", "what changed"</span></div>
+    </div>
+
+    <div class="grp g3">
+      <div class="grp-h"><span class="q">Keep attackers out</span><small>Protecting the front gate</small></div>
+      <div class="tool"><b>AWS Shield</b><span class="an">Crowd control for a mob at the door</span><p>Protection against <b>DDoS</b> floods. Shield Standard is automatic at no extra cost; Shield Advanced is paid, with extra detection and response.</p><span class="clue">"DDoS", "flood of traffic"</span></div>
+      <div class="tool"><b>AWS WAF</b><span class="an">Inspector who opens every package</span><p>A web application firewall that reads HTTP(S) requests and blocks attacks like SQL injection, on CloudFront, ALB or API Gateway.</p><span class="clue">"SQL injection", "XSS", "block by IP or country", "layer 7"</span></div>
+      <div class="tool"><b>AWS Network Firewall</b><span class="an">Checkpoint at the building's gates</span><p>A managed, stateful firewall and intrusion prevention service for the <b>whole VPC</b>: filters all traffic entering or leaving (internet, NAT, VPN, Direct Connect, Transit Gateway) and between subnets, for any protocol.</p><span class="clue">"filter all VPC traffic", "intrusion prevention", "block malicious domains"</span></div>
+      <div class="tool"><b>AWS Firewall Manager</b><span class="an">Head of security setting the rules for every building</span><p>Define WAF, Shield Advanced, security group and Network Firewall rules <b>once</b> and apply them across all accounts in AWS Organizations, including new ones.</p><span class="clue">"across all accounts", "centrally", "AWS Organizations"</span></div>
+    </div>
+
+    <div class="grp g4">
+      <div class="grp-h"><span class="q">Is something wrong?</span><small>Detecting, investigating, reporting</small></div>
+      <div class="tool"><b>Amazon CloudWatch</b><span class="an">The control room with live gauges and alarms</span><p>Collects metrics (CPU, disk, requests) and logs from your resources, shows them on dashboards, and rings an <b>alarm</b> when a number crosses a limit; the alarm can trigger an action. With the <b>CloudWatch agent</b>, it also <b>centralizes server logs</b> from <b>EC2 instances and on-premises servers</b> in CloudWatch Logs.</p><span class="clue">"metrics", "CPU utilization", "alarm", "dashboard", "logs", "centralize logs from EC2 and on-premises"</span></div>
+      <div class="tool"><b>AWS X-Ray</b><span class="an">A GPS tracker on one delivery</span><p>Follows a single request through every service it touches (the trace map) to find the slow or failing step in a distributed app.</p><span class="clue">"trace requests", "microservices", "bottleneck", "latency"</span></div>
+      <div class="tool"><b>Amazon GuardDuty</b><span class="an">Security cameras with a guard watching</span><p>Threat detection: reads CloudTrail, VPC Flow Logs and DNS logs with machine learning and threat intel. Spots stolen credentials, crypto-mining, malware.</p><span class="clue">"threat detection", "suspicious activity", "compromised credentials"</span></div>
+      <div class="tool"><b>Amazon Inspector</b><span class="an">Building inspector checking for weak spots</span><p>Scans <b>EC2, container images in ECR and Lambda</b> for software vulnerabilities (CVEs) and unintended network exposure.</p><span class="clue">"vulnerabilities", "CVE", "patches", "EC2 / ECR / Lambda"</span></div>
+      <div class="tool"><b>Amazon Macie</b><span class="an">Auditor looking for confidential papers left out</span><p>Finds <b>sensitive data (PII)</b> in <b>S3</b> with machine learning, and flags risky buckets, such as ones that become public.</p><span class="clue">"PII", "sensitive data", "S3"</span></div>
+      <div class="tool"><b>Amazon Detective</b><span class="an">Detective who investigates after the alarm</span><p>Finds the <b>root cause</b> of a finding using a behavior graph built from CloudTrail, VPC Flow Logs and GuardDuty findings.</p><span class="clue">"investigate", "root cause", "after a finding"</span></div>
+      <div class="tool"><b>AWS Security Hub</b><span class="an">The control room with every screen in one place</span><p>A single dashboard that collects findings from GuardDuty, Inspector, Macie and partners, and checks your setup against standards like CIS and PCI DSS. AWS now calls it Security Hub CSPM.</p><span class="clue">"single pane of glass", "aggregate findings", "best-practice checks"</span></div>
+      <div class="tool"><b>AWS Abuse (Trust &amp; Safety)</b><span class="an">The number you call to report a troublemaker</span><p>Where you report AWS resources being used for abuse: spam, phishing or illegal content hosted on AWS, or attacks coming <em>from</em> AWS (DDoS, port scanning, intrusion attempts). AWS Support can't handle these reports.</p><span class="clue">"report abuse", "spam from an AWS IP", "port scanning from AWS"</span></div>
+    </div>
+
+    <div class="grp g5">
+      <div class="grp-h"><span class="q">Fix it and run it</span><small>Operating and improving</small></div>
+      <div class="tool"><b>AWS Systems Manager</b><span class="an">The building superintendent with the master key ring</span><p>Manages EC2 instances, on-premises servers and VMs at scale. Each one runs the <b>SSM Agent</b>, which carries out the orders. Its tools include:</p>
+        <ul class="sub-list">
+          <li><b>Session Manager</b>: connect without SSH, bastion hosts or open ports</li>
+          <li><b>Run Command</b>: run a command on many servers at once</li>
+          <li><b>Patch Manager</b>: patch at scale, fixing what Inspector finds</li>
+          <li><b>Parameter Store</b>: store settings and passwords apps read</li>
+        </ul>
+        <p>It acts on the other columns' findings: Inspector uses the SSM Agent to list software, and Config fixes broken rules with SSM Automation runbooks.</p>
+        <span class="clue">"manage servers at scale", "SSM Agent", "no port 22", "patch hundreds of instances"</span></div>
+      <div class="tool"><b>AWS Trusted Advisor</b><span class="an">The visiting consultant with a checklist</span><p>Checks how your account is <b>set up</b> (not what people did) and recommends improvements in six areas: cost optimization, performance, security, fault tolerance, service limits and operational excellence.</p><span class="clue">"best-practice recommendations", "save money", "service limits"</span></div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; The watchers working together</span>
+    <h2>Detect, report, investigate</h2>
+    <p class="lead">Three specialists each watch one thing. Security Hub collects what they find. Detective digs into the why.</p>
+  </div>
+  <div class="fig" role="img" aria-label="CloudTrail, VPC Flow Logs and DNS logs feed GuardDuty; EC2, ECR images and Lambda are scanned by Inspector; S3 buckets are scanned by Macie. All three send findings to Security Hub. A GuardDuty finding can be investigated in Detective.">
+  <svg viewBox="0 0 960 300" xmlns="http://www.w3.org/2000/svg">
+    <text x="125" y="20" text-anchor="middle" class="t-mono">WHAT IS WATCHED</text>
+    <text x="390" y="20" text-anchor="middle" class="t-mono">THE SPECIALIST</text>
+    <text x="775" y="20" text-anchor="middle" class="t-mono">WHERE IT GOES NEXT</text>
+
+    <rect x="20" y="34" width="210" height="56" rx="5" class="src"/>
+    <text x="125" y="57" text-anchor="middle" class="t-lbl">Activity logs</text>
+    <text x="125" y="74" text-anchor="middle" class="t-sub">CloudTrail, VPC Flow Logs, DNS</text>
+    <rect x="20" y="124" width="210" height="56" rx="5" class="src"/>
+    <text x="125" y="147" text-anchor="middle" class="t-lbl">Compute</text>
+    <text x="125" y="164" text-anchor="middle" class="t-sub">EC2, ECR images, Lambda</text>
+    <rect x="20" y="214" width="210" height="56" rx="5" class="src"/>
+    <text x="125" y="237" text-anchor="middle" class="t-lbl">Stored data</text>
+    <text x="125" y="254" text-anchor="middle" class="t-sub">S3 buckets and objects</text>
+
+    <path d="M230 62 H296" class="ln" marker-end="url(#am)"/>
+    <path d="M230 152 H296" class="ln" marker-end="url(#am)"/>
+    <path d="M230 242 H296" class="ln" marker-end="url(#am)"/>
+
+    <rect x="300" y="34" width="180" height="56" rx="5" class="b-violet"/>
+    <text x="390" y="57" text-anchor="middle" class="t-title">GuardDuty</text>
+    <text x="390" y="74" text-anchor="middle" class="t-sub">suspicious activity?</text>
+    <rect x="300" y="124" width="180" height="56" rx="5" class="b-violet"/>
+    <text x="390" y="147" text-anchor="middle" class="t-title">Inspector</text>
+    <text x="390" y="164" text-anchor="middle" class="t-sub">known vulnerabilities?</text>
+    <rect x="300" y="214" width="180" height="56" rx="5" class="b-violet"/>
+    <text x="390" y="237" text-anchor="middle" class="t-title">Macie</text>
+    <text x="390" y="254" text-anchor="middle" class="t-sub">sensitive data exposed?</text>
+
+    <rect x="620" y="34" width="310" height="56" rx="5" class="box" style="stroke:var(--violet);stroke-width:1.5"/>
+    <text x="775" y="57" text-anchor="middle" class="t-title">Detective</text>
+    <text x="775" y="74" text-anchor="middle" class="t-sub">why did it happen? root cause, behavior graph</text>
+    <path d="M480 56 H616" class="ln-v" marker-end="url(#av)"/>
+    <text x="548" y="48" text-anchor="middle" class="t-sub">investigate</text>
+
+    <rect x="620" y="140" width="310" height="110" rx="6" class="b-blue" style="stroke-width:2"/>
+    <text x="775" y="170" text-anchor="middle" class="t-title">Security Hub</text>
+    <text x="775" y="190" text-anchor="middle" class="t-sub">one dashboard for all findings</text>
+    <text x="775" y="207" text-anchor="middle" class="t-sub">+ checks against standards:</text>
+    <text x="775" y="224" text-anchor="middle" class="t-mono">AWS FSBP &#xB7; CIS &#xB7; PCI DSS &#xB7; NIST</text>
+    <path d="M480 72 C 550 72, 560 160, 616 165" class="ln-a" marker-end="url(#aa)"/>
+    <path d="M480 152 H616" class="ln-a" marker-end="url(#aa)"/>
+    <path d="M480 242 C 550 242, 560 230, 616 228" class="ln-a" marker-end="url(#aa)"/>
+    <text x="548" y="145" text-anchor="middle" class="t-sub">findings</text>
+  </svg>
+  </div>
+  <div class="two">
+    <div class="hook"><b>GuardDuty vs. Detective.</b> GuardDuty raises the alarm ("something suspicious happened"). Detective is what you open next to understand how and why.</div>
+    <div class="hook"><b>GuardDuty vs. Inspector.</b> GuardDuty watches <em>behavior</em> in logs. Inspector checks <em>software</em> for known vulnerabilities. Macie checks <em>data</em> in S3.</div>
+  </div>
+</section>
+
+<section id="inspector">
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; Up close</span>
+    <h2>Amazon Inspector</h2>
+    <p class="lead">The building inspector who never stops visiting. It finds your workloads by itself, checks the software on them against known vulnerabilities, and checks whether they are exposed to the network when they shouldn't be.</p>
+  </div>
+  <div class="fig" role="img" aria-label="Inspector automatically discovers EC2 instances, container images in Amazon ECR and Lambda functions, scans them for software vulnerabilities and unintended network exposure, and produces findings with a risk score and a fix. Findings go to Security Hub and EventBridge. Inspector rescans when a package is installed, a patch is applied, or a new CVE is published.">
+  <svg viewBox="0 0 960 250" xmlns="http://www.w3.org/2000/svg">
+    <text x="110" y="22" text-anchor="middle" class="t-mono">WHAT IT SCANS</text>
+    <rect x="20" y="34" width="180" height="50" rx="5" class="src"/>
+    <text x="110" y="55" text-anchor="middle" class="t-lbl">EC2 instances</text>
+    <text x="110" y="72" text-anchor="middle" class="t-sub">software + network exposure</text>
+    <rect x="20" y="98" width="180" height="50" rx="5" class="src"/>
+    <text x="110" y="119" text-anchor="middle" class="t-lbl">Container images in ECR</text>
+    <text x="110" y="136" text-anchor="middle" class="t-sub">packages in the image</text>
+    <rect x="20" y="162" width="180" height="50" rx="5" class="src"/>
+    <text x="110" y="183" text-anchor="middle" class="t-lbl">Lambda functions</text>
+    <text x="110" y="200" text-anchor="middle" class="t-sub">code dependencies</text>
+    <path d="M200 59 L296 112" class="ln" marker-end="url(#am)"/>
+    <path d="M200 123 H296" class="ln" marker-end="url(#am)"/>
+    <path d="M200 187 L296 134" class="ln" marker-end="url(#am)"/>
+
+    <rect x="300" y="78" width="190" height="90" rx="8" class="b-violet" style="stroke-width:2"/>
+    <text x="395" y="110" text-anchor="middle" class="t-title">Amazon Inspector</text>
+    <text x="395" y="130" text-anchor="middle" class="t-sub">finds resources by itself,</text>
+    <text x="395" y="146" text-anchor="middle" class="t-sub">scans continuously</text>
+    <path d="M330 78 C 330 30, 460 30, 460 74" class="ln-v" marker-end="url(#av)"/>
+    <text x="395" y="34" text-anchor="middle" class="t-sub">rescans: new package, patch, or new CVE published</text>
+
+    <path d="M490 123 H556" class="ln-a" marker-end="url(#aa)"/>
+    <rect x="560" y="70" width="190" height="106" rx="8" class="box" style="stroke:var(--violet);stroke-width:1.5"/>
+    <text x="655" y="96" text-anchor="middle" class="t-title">Finding</text>
+    <text x="655" y="116" text-anchor="middle" class="t-sub">which vulnerability (CVE)</text>
+    <text x="655" y="133" text-anchor="middle" class="t-sub">Inspector risk score</text>
+    <text x="655" y="150" text-anchor="middle" class="t-sub">how to fix it</text>
+    <text x="655" y="167" text-anchor="middle" class="t-sub">closes itself once fixed</text>
+
+    <path d="M750 104 H806" class="ln-a" marker-end="url(#aa)"/>
+    <path d="M750 146 H806" class="ln-a" marker-end="url(#aa)"/>
+    <rect x="810" y="80" width="130" height="40" rx="5" class="b-blue"/>
+    <text x="875" y="105" text-anchor="middle" class="t-lbl">Security Hub</text>
+    <rect x="810" y="128" width="130" height="40" rx="5" class="src"/>
+    <text x="875" y="153" text-anchor="middle" class="t-lbl">EventBridge</text>
+  </svg>
+  </div>
+  <div class="two">
+    <div class="hook"><b>Smart risk score.</b> Inspector adjusts the standard CVSS score to your environment. For example, it can lower the score of a network-exploitable flaw if the instance has no open network path to the internet.</div>
+    <div class="hook"><b>Not GuardDuty.</b> Inspector asks "is this software <em>weak</em>?" (before an attack). GuardDuty asks "is someone <em>attacking</em> right now?" (behavior in logs).</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">5 &#xB7; The front gate</span>
+    <h2>Shield, WAF, Network Firewall and Firewall Manager</h2>
+  </div>
+  <div class="fig" role="img" aria-label="Internet traffic passes AWS Shield, which absorbs DDoS floods, then AWS WAF, which inspects web requests, before reaching your app. Firewall Manager sits above and applies the same rules to every account in the organization.">
+  <svg viewBox="0 0 960 270" xmlns="http://www.w3.org/2000/svg">
+    <rect x="150" y="16" width="380" height="56" rx="6" class="b-red" style="stroke-width:2"/>
+    <text x="340" y="39" text-anchor="middle" class="t-title">AWS Firewall Manager</text>
+    <text x="340" y="57" text-anchor="middle" class="t-sub">writes the rules once, applies them everywhere</text>
+    <path d="M240 72 V128" class="ln-d" marker-end="url(#am)"/>
+    <path d="M440 72 V128" class="ln-d" marker-end="url(#am)"/>
+    <path d="M530 44 H736" class="ln-d" marker-end="url(#am)"/>
+
+    <g class="person">
+      <circle cx="40" cy="150" r="8"/><rect x="32" y="161" width="16" height="22" rx="6"/>
+      <circle cx="70" cy="165" r="8"/><rect x="62" y="176" width="16" height="22" rx="6"/>
+      <circle cx="40" cy="195" r="8"/><rect x="32" y="206" width="16" height="22" rx="6"/>
+    </g>
+    <text x="56" y="250" text-anchor="middle" class="t-sub">internet traffic</text>
+    <path d="M92 182 H166" class="ln-a" marker-end="url(#aa)"/>
+
+    <rect x="170" y="132" width="140" height="100" rx="6" class="box" style="stroke:var(--waf);stroke-width:2"/>
+    <text x="240" y="160" text-anchor="middle" class="t-title">AWS Shield</text>
+    <text x="240" y="178" text-anchor="middle" class="t-sub">absorbs DDoS floods</text>
+    <text x="240" y="200" text-anchor="middle" class="t-mono">Standard: free, automatic</text>
+    <text x="240" y="216" text-anchor="middle" class="t-mono">Advanced: paid</text>
+    <path d="M310 182 H366" class="ln-a" marker-end="url(#aa)"/>
+
+    <rect x="370" y="132" width="140" height="100" rx="6" class="box" style="stroke:var(--waf);stroke-width:2"/>
+    <text x="440" y="160" text-anchor="middle" class="t-title">AWS WAF</text>
+    <text x="440" y="178" text-anchor="middle" class="t-sub">reads each request</text>
+    <text x="440" y="200" text-anchor="middle" class="t-mono">on CloudFront,</text>
+    <text x="440" y="216" text-anchor="middle" class="t-mono">ALB, API Gateway</text>
+    <path d="M510 182 H566" class="ln-a" marker-end="url(#aa)"/>
+
+    <rect x="570" y="152" width="120" height="60" rx="6" class="b-green"/>
+    <text x="630" y="187" text-anchor="middle" class="t-title">Your app</text>
+
+    <rect x="740" y="16" width="200" height="238" rx="6" class="src"/>
+    <text x="840" y="38" text-anchor="middle" class="t-mono">AWS ORGANIZATION</text>
+    <rect x="760" y="52" width="160" height="54" rx="4" class="box"/>
+    <text x="840" y="75" text-anchor="middle" class="t-lbl">Account A</text>
+    <text x="840" y="92" text-anchor="middle" class="t-sub">same WAF + SG rules</text>
+    <rect x="760" y="116" width="160" height="54" rx="4" class="box"/>
+    <text x="840" y="139" text-anchor="middle" class="t-lbl">Account B</text>
+    <text x="840" y="156" text-anchor="middle" class="t-sub">same WAF + SG rules</text>
+    <rect x="760" y="180" width="160" height="54" rx="4" class="box" style="stroke-dasharray:4 3"/>
+    <text x="840" y="203" text-anchor="middle" class="t-lbl">New account</text>
+    <text x="840" y="220" text-anchor="middle" class="t-sub">gets them automatically</text>
+  </svg>
+  </div>
+  <div class="hook"><b>One line each.</b> Shield stops the <em>crowd</em> (DDoS). WAF stops the <em>dangerous package</em> (malicious web requests). Firewall Manager makes sure <em>every building</em> uses the same rules.</div>
+  <h3>Network Firewall vs. WAF</h3>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th></th><th>AWS Network Firewall</th><th>AWS WAF</th></tr></thead>
+      <tbody>
+        <tr><td>Protects</td><td>The whole VPC (network)</td><td>A web application or API</td></tr>
+        <tr><td>Sits</td><td>At the VPC edge: traffic through the Internet Gateway, NAT, VPN, Direct Connect, Transit Gateway; also between subnets</td><td>On CloudFront, ALB, API Gateway, Cognito, AppSync and others</td></tr>
+        <tr><td>Reads</td><td>Any traffic (TCP, UDP, ICMP), full packet contents</td><td>Only web requests (HTTP/HTTPS): URL, headers, body, IP, country</td></tr>
+        <tr><td>Typical rules</td><td>Allow-list trusted destinations, block malicious domains, intrusion prevention (Suricata rules)</td><td>Block SQL injection, XSS, bad bots, IPs or countries</td></tr>
+        <tr><td>In the building</td><td>Checkpoint at the gates and loading docks</td><td>Inspector opening every order at the web counter</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>Exam note.</b> WAF, Shield and Firewall Manager are on the CLF-C02 in-scope service list; Network Firewall isn't, so WAF is the one you'll see far more often. Security groups and NACLs are the simple version of network filtering; Network Firewall adds deep inspection and IPS at the VPC edge.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">6 &#xB7; The pairs people mix up</span>
+    <h2>Side by side</h2>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th>Pair</th><th>First one</th><th>Second one</th></tr></thead>
+      <tbody>
+        <tr><td>Access Advisor vs. Access Analyzer</td><td><b>Access Advisor</b>: which services one user or role actually used, and when</td><td><b>Access Analyzer</b>: which resources are open to <em>outside</em> accounts, plus unused access across the organization</td></tr>
+        <tr><td>Credentials report vs. Access Advisor</td><td><b>Credentials report</b>: all users in the account; passwords, keys, MFA</td><td><b>Access Advisor</b>: one user or role; which services were used and when</td></tr>
+        <tr><td>Identity Center vs. Cognito</td><td><b>Identity Center</b>: your employees signing in to AWS accounts and work apps</td><td><b>Cognito</b>: your customers signing in to your web or mobile app</td></tr>
+        <tr><td>Identity Center vs. Directory Service</td><td><b>Identity Center</b>: single sign-on portal; can use AD as its source of users</td><td><b>Directory Service</b>: the Microsoft Active Directory itself, run or connected in AWS</td></tr>
+        <tr><td>Network Firewall vs. WAF</td><td><b>Network Firewall</b>: all traffic in and out of the VPC, any protocol, IPS</td><td><b>WAF</b>: web requests only, on CloudFront, ALB or API Gateway</td></tr>
+        <tr><td>Shield vs. WAF</td><td><b>Shield</b>: DDoS (volume of traffic)</td><td><b>WAF</b>: malicious content in web requests</td></tr>
+        <tr><td>WAF vs. Firewall Manager</td><td><b>WAF</b>: the rules on one resource</td><td><b>Firewall Manager</b>: rolls rules out to every account</td></tr>
+        <tr><td>GuardDuty vs. Inspector</td><td><b>GuardDuty</b>: suspicious behavior in logs</td><td><b>Inspector</b>: software vulnerabilities in EC2, ECR, Lambda</td></tr>
+        <tr><td>GuardDuty vs. Macie</td><td><b>GuardDuty</b>: threats across the account</td><td><b>Macie</b>: sensitive data (PII) in S3</td></tr>
+        <tr><td>GuardDuty vs. Detective</td><td><b>GuardDuty</b>: raises the alarm</td><td><b>Detective</b>: investigates the root cause</td></tr>
+        <tr><td>Security Hub vs. the rest</td><td colspan="2"><b>Security Hub</b> is the place the others report to: it collects their findings in one dashboard and runs its own best-practice configuration checks</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Watching and auditing: one question each</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>The question</th><th>Tool</th><th>In the building</th><th>Exam clue words</th></tr></thead>
+      <tbody>
+        <tr><td class="q">How is it doing right now?</td><td class="svc">Amazon CloudWatch</td><td class="an">Control room with live gauges and alarms</td><td class="an">metrics, CPU, logs, dashboards, alarms</td></tr>
+        <tr><td class="q">Who did it?</td><td class="svc">AWS CloudTrail</td><td class="an">Sign-in book at the door</td><td class="an">API calls, who / when, audit trail, account activity</td></tr>
+        <tr><td class="q">Where in the chain is the problem?</td><td class="svc">AWS X-Ray</td><td class="an">GPS tracker on one delivery</td><td class="an">trace requests, microservices, bottleneck, latency, service map</td></tr>
+        <tr><td class="q">Is the software vulnerable?</td><td class="svc">Amazon Inspector</td><td class="an">Building inspector</td><td class="an">CVE, vulnerability scan, EC2 / ECR / Lambda</td></tr>
+        <tr><td class="q">What changed, and does it follow my rules?</td><td class="svc">AWS Config</td><td class="an">Records office with the change history</td><td class="an">configuration history, compliance, rules, noncompliant</td></tr>
+        <tr><td class="q">What should I improve?</td><td class="svc">AWS Trusted Advisor</td><td class="an">Visiting consultant's checklist</td><td class="an">best-practice recommendations, cost, service limits</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Watching and auditing: pairs people mix up</h3>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th>Pair</th><th>First one</th><th>Second one</th></tr></thead>
+      <tbody>
+        <tr><td>CloudWatch vs. CloudTrail</td><td><b>CloudWatch</b>: performance numbers and logs ("CPU is at 90%")</td><td><b>CloudTrail</b>: actions taken by people and services ("joe deleted the security group")</td></tr>
+        <tr><td>CloudTrail vs. Config</td><td><b>CloudTrail</b>: <em>who</em> made the change (the API call)</td><td><b>Config</b>: <em>what</em> the resource looked like before and after, and whether it breaks a rule</td></tr>
+        <tr><td>CloudWatch vs. X-Ray</td><td><b>CloudWatch</b>: health of each resource</td><td><b>X-Ray</b>: one request's path across many services, to find the slow or failing step</td></tr>
+        <tr><td>Inspector vs. Systems Manager</td><td><b>Inspector</b>: <em>finds</em> the software vulnerabilities</td><td><b>Systems Manager (Patch Manager)</b>: <em>fixes</em> them by patching servers at scale</td></tr>
+        <tr><td>Inspector vs. Trusted Advisor</td><td><b>Inspector</b>: looks <em>inside</em> workloads for known software vulnerabilities</td><td><b>Trusted Advisor</b>: looks at the <em>account setup</em> and recommends best-practice improvements</td></tr>
+        <tr><td>CloudTrail vs. Trusted Advisor</td><td><b>CloudTrail</b>: records account <em>activity</em> (who did what, when). Exam words: "auditing", "governance", "compliance", "account activity"</td><td><b>Trusted Advisor</b>: gives <em>advice</em> on the setup. It does not record anyone&#x2019;s actions. Exam words: "best practices", "recommendations", "cost", "service limits"</td></tr>
+        <tr><td>Config vs. Trusted Advisor</td><td><b>Config</b>: your own rules, plus full history over time</td><td><b>Trusted Advisor</b>: AWS's checklist, a snapshot of what to improve now</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>Investigating an incident, in order.</b> CloudWatch alarm rings (something is off) &#x2192; X-Ray shows which service is slow &#x2192; CloudTrail shows who changed something &#x2192; Config shows exactly what the resource looked like before.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">7 &#xB7; Keyword &#x2192; tool</span>
+    <h2>If the question says&#x2026;</h2>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the answers. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>Who in the building</th></tr></thead>
+      <tbody>
+        <tr class="sep"><td colspan="3">Watching and auditing</td></tr>
+        <tr><td>Send a notification when EC2 CPU stays above 80%</td><td class="svc"><span class="ans">Amazon CloudWatch (alarm)</span></td><td class="an">Control room</td></tr>
+        <tr><td>Find out which user terminated an EC2 instance yesterday</td><td class="svc"><span class="ans">AWS CloudTrail</span></td><td class="an">Sign-in book</td></tr>
+        <tr><td>Find which microservice is causing slow responses in a distributed app</td><td class="svc"><span class="ans">AWS X-Ray</span></td><td class="an">GPS tracker</td></tr>
+        <tr><td>Scan EC2 instances and ECR images for known CVEs</td><td class="svc"><span class="ans">Amazon Inspector</span></td><td class="an">Building inspector</td></tr>
+        <tr><td>See how a security group was configured last month and flag noncompliant resources</td><td class="svc"><span class="ans">AWS Config</span></td><td class="an">Records office</td></tr>
+        <tr><td>Get recommendations to cut costs, close security gaps and check service limits</td><td class="svc"><span class="ans">AWS Trusted Advisor</span></td><td class="an">Visiting consultant</td></tr>
+        <tr class="sep"><td colspan="3">Who are you?</td></tr>
+        <tr><td>Employees sign in once to reach many AWS accounts and business apps</td><td class="svc"><span class="ans">IAM Identity Center</span></td><td class="an">Staff badge</td></tr>
+        <tr><td>Add sign-up and sign-in, including "Log in with Google", to a mobile app</td><td class="svc"><span class="ans">Amazon Cognito</span></td><td class="an">Customer loyalty card</td></tr>
+        <tr><td>Run Microsoft Active Directory in AWS or connect to the on-premises AD</td><td class="svc"><span class="ans">AWS Directory Service</span></td><td class="an">Staff register</td></tr>
+        <tr class="sep"><td colspan="3">Are my keys in order?</td></tr>
+        <tr><td>List all users in the account and the status of their passwords, keys and MFA</td><td class="svc"><span class="ans">IAM Credentials report</span></td><td class="an">Master key list</td></tr>
+        <tr><td>See which services a role hasn't used, to remove unneeded permissions</td><td class="svc"><span class="ans">IAM Access Advisor</span></td><td class="an">Doors this badge opened</td></tr>
+        <tr class="sep"><td colspan="3">Keep attackers out</td></tr>
+        <tr><td>Protect a website against DDoS attacks</td><td class="svc"><span class="ans">AWS Shield</span></td><td class="an">Crowd control</td></tr>
+        <tr><td>Block SQL injection and cross-site scripting on an ALB</td><td class="svc"><span class="ans">AWS WAF</span></td><td class="an">Package inspector</td></tr>
+        <tr><td>Find S3 buckets or IAM roles that are accessible from outside your organization</td><td class="svc"><span class="ans">IAM Access Analyzer</span></td><td class="an">Doors open to strangers</td></tr>
+        <tr><td>An AWS IP address is sending you spam or port-scanning your servers; where do you report it?</td><td class="svc"><span class="ans">AWS Trust &amp; Safety (AWS Abuse)</span></td><td class="an">Report the troublemaker</td></tr>
+        <tr><td>Connect to EC2 instances without SSH keys, bastion hosts or opening port 22</td><td class="svc"><span class="ans">Systems Manager Session Manager</span></td><td class="an">Superintendent's own key</td></tr>
+        <tr><td>Apply OS patches to hundreds of instances automatically</td><td class="svc"><span class="ans">Systems Manager Patch Manager</span></td><td class="an">Superintendent's repair crew</td></tr>
+        <tr><td>Store configuration values and passwords that applications read</td><td class="svc"><span class="ans">Systems Manager Parameter Store</span></td><td class="an">Key cabinet</td></tr>
+        <tr><td>Inspect and filter all traffic entering and leaving a VPC, with intrusion prevention</td><td class="svc"><span class="ans">AWS Network Firewall</span></td><td class="an">Checkpoint at the gates</td></tr>
+        <tr><td>Apply the same WAF and security group rules to every account in the organization</td><td class="svc"><span class="ans">AWS Firewall Manager</span></td><td class="an">Head of security</td></tr>
+        <tr class="sep"><td colspan="3">Is something wrong?</td></tr>
+        <tr><td>Detect compromised credentials or crypto-mining by analyzing CloudTrail and VPC Flow Logs</td><td class="svc"><span class="ans">Amazon GuardDuty</span></td><td class="an">Cameras with a guard</td></tr>
+        <tr><td>Scan EC2 instances and container images for known software vulnerabilities</td><td class="svc"><span class="ans">Amazon Inspector</span></td><td class="an">Building inspector</td></tr>
+        <tr><td>Find credit card numbers or other PII stored in S3</td><td class="svc"><span class="ans">Amazon Macie</span></td><td class="an">Confidential-papers auditor</td></tr>
+        <tr><td>Find the root cause of a GuardDuty finding</td><td class="svc"><span class="ans">Amazon Detective</span></td><td class="an">The detective</td></tr>
+        <tr><td>One dashboard for findings from all security services plus CIS / PCI DSS checks</td><td class="svc"><span class="ans">AWS Security Hub</span></td><td class="an">Control room</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_getting-report.html">IAM credential reports</a> &#xB7; <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_last-accessed.html">IAM last accessed information</a> &#xB7; <a href="https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html">IAM Identity Center</a> &#xB7; <a href="https://docs.aws.amazon.com/cognito/latest/developerguide/what-is-amazon-cognito.html">Amazon Cognito</a> &#xB7; <a href="https://docs.aws.amazon.com/directoryservice/latest/admin-guide/what_is.html">AWS Directory Service</a> &#xB7; <a href="https://docs.aws.amazon.com/waf/latest/developerguide/shield-chapter.html">AWS Shield</a> &#xB7; <a href="https://docs.aws.amazon.com/waf/latest/developerguide/waf-chapter.html">AWS WAF</a> &#xB7; <a href="https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html">AWS Firewall Manager</a> &#xB7; <a href="https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html">Amazon GuardDuty</a> &#xB7; <a href="https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html">Amazon Inspector</a> &#xB7; <a href="https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html">Amazon Macie</a> &#xB7; <a href="https://docs.aws.amazon.com/detective/latest/userguide/what-is-detective.html">Amazon Detective</a> &#xB7; <a href="https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html">AWS Security Hub CSPM</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html">Amazon CloudWatch</a> &#xB7; <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html">AWS CloudTrail</a> &#xB7; <a href="https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html">AWS X-Ray</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html">CloudWatch agent</a> &#xB7; <a href="https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html">AWS Config</a> &#xB7; <a href="https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html">AWS Trusted Advisor</a> &#xB7; <a href="https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor-check-reference.html">Trusted Advisor check categories</a> &#xB7; <a href="https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html">AWS Network Firewall</a> &#xB7; <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html">AWS Systems Manager</a> &#xB7; <a href="https://docs.aws.amazon.com/inspector/latest/user/scanning-ec2.html">Inspector EC2 scanning with SSM</a> &#xB7; <a href="https://docs.aws.amazon.com/config/latest/developerguide/remediation.html">Config remediation with SSM Automation</a> &#xB7; <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html">IAM Access Analyzer</a> &#xB7; <a href="https://repost.aws/knowledge-center/report-aws-abuse">Reporting AWS abuse</a></span>
+  <span>The building analogies are memory aids, not official definitions.</span>
+</footer>
+</div>
+
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('.ans');
+    if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target;
+    if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AWS Billing Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-column system; billing tools placed on a before / during / after timeline of household money. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A; --waf-soft:#F7E2DC;
+  --violet:#6A4FA3; --violet-soft:#ECE6F6;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247; --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; --waf-soft:#3A1F19;
+  --violet:#B39BE6; --violet-soft:#2A2140; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.fig svg{display:block;min-width:800px;width:100%;height:auto}
+svg text{font-family:var(--f-body);fill:var(--ink)}
+svg .t-title{font-family:var(--f-display);font-weight:700;font-size:15px}
+svg .t-lbl{font-size:12.5px;font-weight:600}
+svg .t-sub{font-size:11.5px;fill:var(--muted)}
+svg .t-mono{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+svg .band{fill:var(--bg);stroke:var(--line)}
+svg .b-blue{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .b-red{fill:var(--waf-soft);stroke:var(--waf);stroke-width:1.5}
+svg .b-green{fill:var(--public-soft);stroke:var(--public);stroke-width:1.5}
+svg .b-violet{fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.5}
+svg .b-tag{fill:var(--private-soft);stroke:var(--private);stroke-width:1.5}
+svg .axis{stroke:var(--ink);stroke-width:2;fill:none}
+svg .ln-d{stroke:var(--private);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+svg .ar{fill:var(--ink)} svg .ar-t{fill:var(--private)}
+
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(1320px,calc(100vw - 48px));margin-inline:calc((100% - min(1320px,calc(100vw - 48px))) / 2)}
+@media (max-width:1200px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.cards{grid-template-columns:1fr}}
+.c{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.c .when{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.c b{font-family:var(--f-display);font-size:18px}
+.c .an{font-size:14px;font-weight:600}
+.c p{font-size:14px;color:var(--muted)}
+.c .clue{font-family:var(--f-mono);font-size:11.5px;color:var(--accent);border-top:1px dashed var(--line);padding-top:8px}
+.c.before{border-left:5px solid var(--accent)} .c.before .when,.c.before .an{color:var(--accent)}
+.c.during{border-left:5px solid var(--waf)} .c.during .when,.c.during .an{color:var(--waf)}
+.c.after{border-left:5px solid var(--public)} .c.after .when,.c.after .an{color:var(--public)}
+.c.after2{border-left:5px solid var(--ink)} .c.after2 .when{color:var(--muted)} .c.after2 .an{color:var(--public)}
+.c.tags{border-left:5px solid var(--private)} .c.co{border-left:5px solid var(--violet)} .c.co .when,.c.co .an{color:var(--violet)} .c.tags .when,.c.tags .an{color:var(--private)}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.cmp td:first-child{font-weight:600}
+code{font-family:var(--f-mono);font-size:12.5px;background:var(--bg);padding:1px 5px;border-radius:4px}
+
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><a href="security-tools.html">4 &#xB7; Security tools</a><span aria-current="page">5 &#xB7; Billing tools</span><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><a href="ai-services.html">8 &#xB7; AI services</a><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 Task 4.2</span>
+  <h1>Running the household budget</h1>
+  <p class="lead">Six billing tools, one simple rule: ask <b>when</b> you need it. Before you spend, while you spend, or after you've spent.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; The picture</span>
+    <h2>The tools on one timeline, plus the labels</h2>
+  </div>
+  <div class="fig" role="img" aria-label="Timeline. Before you build, nothing is running yet and the Pricing Calculator gives a quote. Up to today, Cost Explorer charts what was spent; after today it forecasts, with a shaded likely range, and the forecast crosses your budget limit, where AWS Budgets raises an alert. The Cost and Usage Report holds every line item. Cost allocation tags label each cost by project, team or environment so the reports can group by them.">
+  <svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg">
+    <rect x="30" y="34" width="232" height="166" class="b-blue" style="stroke:none"/>
+    <path d="M95 112 L146 80 L197 112 V164 H95 Z" style="fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4"/>
+    <text x="146" y="188" text-anchor="middle" class="t-sub" style="fill:var(--accent)">nothing running yet</text>
+
+    <text x="296" y="62" class="t-title" style="fill:var(--public);font-size:17px">Cost Explorer</text>
+    <text x="296" y="81" class="t-sub">charts 13 months back and</text>
+    <text x="296" y="96" class="t-sub">forecasts 18 months ahead</text>
+    <polyline points="296,182 340,172 384,177 428,164 472,161 516,152 560,145 600,141" style="fill:none;stroke:var(--public);stroke-width:3"/>
+    <polygon points="600,141 900,86 900,132" class="b-green" style="stroke:none;opacity:.75"/>
+    <path d="M600 141 L900 105" style="fill:none;stroke:var(--public);stroke-width:3;stroke-dasharray:8 6"/>
+    <path d="M600 116 H930" style="fill:none;stroke:var(--waf);stroke-width:2;stroke-dasharray:7 5"/>
+    <text x="612" y="108" class="t-sub" style="fill:var(--waf);font-size:12.5px">your budget limit</text>
+    <circle cx="808" cy="116" r="11" style="fill:var(--waf)"/>
+    <text x="808" y="121" text-anchor="middle" style="fill:var(--surface);font-weight:800;font-size:14px">!</text>
+    <text x="700" y="164" class="t-sub">dashed = forecast</text>
+    <text x="700" y="180" class="t-sub">shaded = likely range</text>
+
+    <rect x="468" y="30" width="124" height="58" rx="6" style="fill:var(--surface);stroke:var(--violet);stroke-width:1.5"/>
+    <text x="478" y="48" class="t-lbl" style="fill:var(--violet)">Compute Optimizer</text>
+    <text x="478" y="64" class="t-sub">"this server is too big"</text>
+    <text x="478" y="79" class="t-sub">uses last 14 days</text>
+    <path d="M600 28 V200" style="stroke:var(--ink);stroke-width:1.5;stroke-dasharray:2 4"/>
+    <text x="600" y="22" text-anchor="middle" class="t-lbl">today</text>
+    <path d="M30 200 H930" class="axis"/>
+    <text x="146" y="222" text-anchor="middle" class="t-mono">BEFORE YOU BUILD</text>
+    <text x="430" y="222" text-anchor="middle" class="t-mono">WHAT ALREADY HAPPENED</text>
+    <text x="765" y="222" text-anchor="middle" class="t-mono">WHAT'S COMING</text>
+
+    <rect x="34" y="240" width="226" height="98" rx="6" style="fill:var(--surface);stroke:var(--accent);stroke-width:2"/>
+    <text x="48" y="264" class="t-title" style="fill:var(--accent)">Pricing Calculator</text>
+    <text x="48" y="282" class="t-lbl">= a contractor's quote</text>
+    <text x="48" y="300" class="t-sub">estimate for an architecture you</text>
+    <text x="48" y="315" class="t-sub">describe, using AWS's published</text>
+    <text x="48" y="330" class="t-sub">prices, not your account's history</text>
+
+    <rect x="286" y="240" width="300" height="98" rx="6" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5"/>
+    <text x="300" y="264" class="t-title">Cost &amp; Usage Report (CUR)</text>
+    <path d="M520 256 H574 M520 264 H574 M520 272 H574" style="stroke:var(--line);stroke-width:2"/>
+    <text x="300" y="282" class="t-lbl">= the itemized bank statement</text>
+    <text x="300" y="300" class="t-sub">every line item, by hour, day or month,</text>
+    <text x="300" y="315" class="t-sub">delivered as CSV to your S3 bucket;</text>
+    <text x="300" y="330" class="t-sub">query it with Athena, Redshift or Quick</text>
+
+    <rect x="612" y="240" width="314" height="98" rx="6" style="fill:var(--surface);stroke:var(--waf);stroke-width:2"/>
+    <text x="626" y="264" class="t-title" style="fill:var(--waf)">AWS Budgets</text>
+    <text x="626" y="282" class="t-lbl">= the spending alarm on your card</text>
+    <text x="626" y="300" class="t-sub">you set a limit; it alerts (email or SNS) when</text>
+    <text x="626" y="315" class="t-sub">actual or forecasted spend crosses it,</text>
+    <text x="626" y="330" class="t-sub">and can trigger actions</text>
+
+    <rect x="34" y="366" width="892" height="90" rx="6" class="b-tag"/>
+    <text x="50" y="390" class="t-title" style="fill:var(--private)">Cost allocation tags = sticky labels on every receipt</text>
+    <g>
+      <rect x="50" y="402" width="148" height="24" rx="12" style="fill:var(--surface);stroke:var(--private)"/><text x="124" y="418" text-anchor="middle" class="t-mono" style="fill:var(--ink)">Project = Checkout</text>
+      <rect x="208" y="402" width="118" height="24" rx="12" style="fill:var(--surface);stroke:var(--private)"/><text x="267" y="418" text-anchor="middle" class="t-mono" style="fill:var(--ink)">Team = Data</text>
+      <rect x="336" y="402" width="110" height="24" rx="12" style="fill:var(--surface);stroke:var(--private)"/><text x="391" y="418" text-anchor="middle" class="t-mono" style="fill:var(--ink)">Env = Prod</text>
+      <rect x="456" y="402" width="124" height="24" rx="12" style="fill:var(--surface);stroke:var(--private);stroke-dasharray:4 3"/><text x="518" y="418" text-anchor="middle" class="t-mono" style="fill:var(--ink)">aws:createdBy</text>
+    </g>
+    <text x="50" y="446" class="t-sub">user-defined (user:) or AWS-generated (aws:) &#xB7; activate them in the Billing console first</text>
+    <text x="600" y="412" class="t-sub">Once active, Cost Explorer and the CUR</text>
+    <text x="600" y="428" class="t-sub">can group and filter every cost by tag:</text>
+    <text x="600" y="444" class="t-sub">"how much did Project Checkout spend?"</text>
+    <path d="M436 366 V342" style="stroke:var(--private);stroke-width:1.5;stroke-dasharray:5 4" marker-end="url(#at)"/>
+    <path d="M296 366 C 270 366, 274 205, 296 192" style="fill:none;stroke:var(--private);stroke-width:1.5;stroke-dasharray:5 4" marker-end="url(#at)"/>
+    <defs><marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="ar-t"/></marker></defs>
+  </svg>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; The six tools</span>
+    <h2>What each one does</h2>
+  </div>
+  <div class="cards">
+    <div class="c before"><span class="when">Before you build</span><b>Pricing Calculator</b><span class="an">a contractor's quote</span><p>"How much <em>would</em> this cost?" A free web tool. You describe the setup and it estimates upfront, monthly and yearly cost. Save, share or export as CSV or PDF.</p><span class="clue">"estimate", "before migrating", "plan a new workload"</span></div>
+    <div class="c after"><span class="when">Past + forecast</span><b>Cost Explorer</b><span class="an">your banking app with charts</span><p>"Where did the money go, and where is it heading?" Up to 13 months back, 18 months forecast, filter by tag. Also gives Reserved Instance purchase recommendations and <b>rightsizing recommendations</b> that find <b>underutilized or idle EC2 instances</b> to downsize or terminate, across member accounts in one view.</p><span class="clue">"visualize", "trends", "forecast", "RI recommendations", "underutilized EC2"</span></div>
+    <div class="c during"><span class="when">Now &#x2192; future</span><b>AWS Budgets</b><span class="an">the spending alarm on your card</span><p>"Tell me when I cross a line." Alerts (email or SNS) on actual or forecasted amounts; budget actions can block new resources.</p><p><b>Budget types:</b></p><ul style="margin:0;padding-left:1.1em"><li><b>Cost budget</b>: a <em>dollar</em> limit (&#x201C;alert me above $5,000 this month&#x201D;).</li><li><b>Usage budget</b>: a <em>usage</em> limit in units such as hours or GB (&#x201C;alert me above 1,000 EC2 hours&#x201D;).</li><li><b>Reservation budget</b>: tracks your Reserved Instances: <em>utilization</em> (are you using what you bought?) or <em>coverage</em> (how much of your usage the RIs cover). Alerts when it falls <em>below</em> your target.</li><li><b>Savings Plans budget</b>: the same utilization and coverage checks for Savings Plans.</li></ul><p><b>Also possible: a CloudWatch billing alarm.</b> Turn on &#x201C;Receive CloudWatch Billing Alerts&#x201D; in Billing preferences, then create an alarm on the <code>EstimatedCharges</code> metric (in US East, N. Virginia) that notifies you through SNS. It fires only on <em>actual</em> charges, never on a forecast.</p><span class="clue">"alert when", "threshold", "forecasted to exceed", "RI utilization drops below"</span></div>
+    <div class="c after2"><span class="when">Past, in full detail</span><b>Cost &amp; Usage Report</b><span class="an">the itemized bank statement</span><p>"Give me every single line." The most comprehensive cost and usage data, as raw files in S3 for your own analysis with Athena, Redshift or Quick.</p><span class="clue">"most detailed", "line items", "hourly", "S3", "Athena"</span></div>
+    <div class="c co"><span class="when">Based on recent usage</span><b>AWS Compute Optimizer</b><span class="an">the energy auditor who says the AC is too big for the room</span><p>"Am I paying for more than I use?" Looks at your resources' CloudWatch metrics from the last 14 days and recommends <b>rightsizing</b> (a smaller or better-fitting type) or stopping <b>idle</b> resources. EC2, Auto Scaling groups, EBS, Lambda, RDS and more. Free at the default level.</p><span class="clue">"rightsizing", "over-provisioned", "idle resources", "optimal instance type"</span></div>
+    <div class="c tags"><span class="when">Across all of them</span><b>Cost allocation tags</b><span class="an">sticky labels on every receipt</span><p>"Which project spent this?" Key-value labels on resources, such as <code>Project=Checkout</code>.</p><p><b>Two types, both off by default:</b> AWS-generated (<code>aws:</code>, e.g. <code>aws:createdBy</code>) and user-defined (<code>user:</code>, the ones you create). You must <b>activate each type separately</b> in the Billing console before it appears in Cost Explorer or the cost allocation report. Only the management account (or a standalone account) can activate them, and they can take up to 24 hours to appear.</p><p><b>One key, one value per resource.</b> A resource can&#x2019;t have the same key twice: <code>Env=Dev</code> and <code>Env=Prod</code> on one instance is not allowed, but <code>Env=Prod</code> plus <code>Project=Checkout</code> is fine. Keys and values are case sensitive.</p><span class="clue">"track costs by department / project", "chargeback", "activate tags", "tag doesn&#x2019;t show in Cost Explorer"</span></div>
+    <div class="c tags"><span class="when">Above all accounts</span><b>AWS Organizations: consolidated billing</b><span class="an">the property company that pays every building&#x2019;s bills</span><p>"One bill for many accounts." The <b>management account</b> pays the charges of all <b>member accounts</b>. Usage is combined, so <b>volume discounts, Reserved Instance discounts and Savings Plans are shared</b> across accounts. The management account sees everyone&#x2019;s costs together, plus a report per account. No extra fee.</p><span class="clue">"multiple accounts, one bill", "share RI / volume discounts across accounts", "consolidated billing"</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; The pairs people mix up</span>
+    <h2>Side by side</h2>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th>Pair</th><th>First one</th><th>Second one</th></tr></thead>
+      <tbody>
+        <tr><td>Pricing Calculator vs. Cost Explorer</td><td><b>Pricing Calculator</b>: estimates for something you haven't built yet</td><td><b>Cost Explorer</b>: analyzes what you've actually spent, and forecasts from it</td></tr>
+        <tr><td>Cost Explorer vs. Compute Optimizer</td><td><b>Cost Explorer</b>: where the money went, trends, forecasts, RI recommendations. Its rightsizing recommendations also flag underutilized <b>EC2</b> instances (downsize or terminate)</td><td><b>Compute Optimizer</b>: deeper rightsizing across many resource types (EC2, Auto Scaling groups, EBS, Lambda, RDS and more), based on CloudWatch metrics. If both are options, look for "EC2 only + cost view" (Cost Explorer) vs. "many resource types / optimal configuration" (Compute Optimizer)</td></tr>
+        <tr><td>Budgets vs. CloudWatch billing alarm</td><td><b>Budgets</b>: cost, usage, RI and Savings Plans budgets; alerts on <em>actual or forecasted</em> amounts; budget actions</td><td><b>CloudWatch billing alarm</b>: one alarm on total estimated charges (<code>EstimatedCharges</code>, US East N. Virginia); triggers only when <em>actual</em> charges pass the threshold</td></tr>
+        <tr><td>Budgets vs. Cost Explorer</td><td><b>Budgets</b>: sends an alert when a threshold is crossed</td><td><b>Cost Explorer</b>: charts you look at; it doesn't alert you</td></tr>
+        <tr><td>Cost Explorer vs. CUR</td><td><b>Cost Explorer</b>: interactive charts, summaries, forecasts</td><td><b>CUR</b>: raw, most detailed line items in S3 for your own analysis</td></tr>
+        <tr><td>Tags vs. separate accounts vs. Organizations</td><td><b>Tags</b>: split costs by label <em>inside</em> an account, in reports only &#x2192; still <b>one invoice</b>. <b>Separate accounts</b>: each account gets <b>its own invoice</b> (the answer for "separate invoices for dev and prod").</td><td><b>Organizations</b>: <em>joins</em> accounts into <b>one consolidated bill</b> paid by the management account; member bills are informational. Newer <b>invoice configuration</b> can group member accounts into "invoice units" with their own invoices, but the split is still by account</td></tr>
+        <tr><td>Tags vs. the reports</td><td><b>Tags</b>: the labels you put on resources</td><td><b>Cost Explorer / CUR</b>: where those labels let you group and filter costs</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>Memory trick.</b> Calculator = <em>plan</em>. Budgets = <em>alarm</em>. Cost Explorer = <em>charts</em>. CUR = <em>every line</em>. Tags = <em>labels</em>. Organizations = <em>one bill</em>.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; Keyword &#x2192; tool</span>
+    <h2>If the question says&#x2026;</h2>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the answers. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>At home</th></tr></thead>
+      <tbody>
+        <tr><td>Estimate monthly cost of a new architecture before migrating to AWS</td><td class="svc"><span class="ans">AWS Pricing Calculator</span></td><td class="an">Builder's quote</td></tr>
+        <tr><td>Email the finance team when monthly spend is forecasted to exceed $5,000</td><td class="svc"><span class="ans">AWS Budgets (cost budget)</span></td><td class="an">Spending alarm</td></tr>
+        <tr><td>Create an alarm on the EstimatedCharges metric that emails you through SNS when charges pass $200</td><td class="svc"><span class="ans">Amazon CloudWatch (billing alarm)</span></td><td class="an">The control room&#x2019;s alarm</td></tr>
+        <tr><td>Alert when Reserved Instance utilization drops below 80%</td><td class="svc"><span class="ans">AWS Budgets (reservation budget)</span></td><td class="an">Spending alarm</td></tr>
+        <tr><td>Get notified when EC2 running hours this month pass 1,000</td><td class="svc"><span class="ans">AWS Budgets (usage budget)</span></td><td class="an">Spending alarm</td></tr>
+        <tr><td>View cost trends over the last 12 months and forecast next quarter</td><td class="svc"><span class="ans">AWS Cost Explorer</span></td><td class="an">Bank app charts</td></tr>
+        <tr><td>Get recommendations on which Reserved Instances to buy</td><td class="svc"><span class="ans">AWS Cost Explorer</span></td><td class="an">Bank app charts</td></tr>
+        <tr><td>See underutilized EC2 instances across all member accounts and how much you could save by downsizing them</td><td class="svc"><span class="ans">AWS Cost Explorer</span></td><td class="an">Bank app charts</td></tr>
+        <tr><td>Most detailed, hourly, line-item billing data delivered to S3 for Athena queries</td><td class="svc"><span class="ans">Cost and Usage Report</span></td><td class="an">Itemized statement</td></tr>
+        <tr><td>Find EC2 instances that are over-provisioned and get a recommended smaller instance type</td><td class="svc"><span class="ans">AWS Compute Optimizer</span></td><td class="an">Energy auditor</td></tr>
+        <tr><td>Receive one bill for 20 AWS accounts and share Reserved Instance discounts between them</td><td class="svc"><span class="ans">AWS Organizations (consolidated billing)</span></td><td class="an">Property company</td></tr>
+        <tr><td>Receive separate invoices for development and production</td><td class="svc"><span class="ans">Separate AWS accounts</span></td><td class="an">One bill per building</td></tr>
+        <tr><td>Track and split costs by department, project or environment</td><td class="svc"><span class="ans">Cost allocation tags</span></td><td class="an">Labels on receipts</td></tr>
+        <tr><td>A new user-defined tag doesn&#x2019;t appear in Cost Explorer</td><td class="svc"><span class="ans">Activate it as a cost allocation tag (Billing console)</span></td><td class="an">Labels on receipts</td></tr>
+        <tr><td>Can one EC2 instance have two values for the key <code>Env</code>?</td><td class="svc"><span class="ans">No: each key is unique per resource, with one value</span></td><td class="an">Labels on receipts</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain4.html">CLF-C02 exam guide, Domain 4</a> &#xB7; <a href="https://docs.aws.amazon.com/pricing-calculator/latest/userguide/what-is-pricing-calculator.html">AWS Pricing Calculator</a> &#xB7; <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html">AWS Budgets</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/monitor_estimated_charges_with_cloudwatch.html">CloudWatch billing alarm</a> &#xB7; <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html">AWS Cost Explorer</a> &#xB7; <a href="https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html">AWS Cost and Usage Reports</a> &#xB7; <a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html">Cost allocation tags</a> &#xB7; <a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/invoice-configuration.html">AWS invoice configuration</a> &#xB7; <a href="https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html">AWS Compute Optimizer</a></span>
+  <span>The household analogies are memory aids, not official definitions.</span>
+</footer>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.ans');if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');});
+  document.addEventListener('keydown',function(e){var t=e.target;if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}});
+})();
+</script>
+</body>
+</html>

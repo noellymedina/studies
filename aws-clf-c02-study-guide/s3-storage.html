@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>S3 Storage Classes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-column system; storage classes read left to right from hot (desk) to cold (mountain vault). */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A;
+  --cold:#3B5BA9; --frost:#5E7FC2;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670;
+  --cold:#8FA8E8; --frost:#A9BDF0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670;
+  --cold:#8FA8E8; --frost:#A9BDF0; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* hot-to-cold ladder */
+.ladder-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ladder{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:10px;min-width:880px}
+.temp{grid-column:1/-1;height:10px;border-radius:5px;background:linear-gradient(to right,var(--waf),var(--private),var(--public),var(--accent),var(--frost),var(--cold))}
+.temp-l{grid-column:1/-1;display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-top:-4px}
+.step{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.step b{font-family:var(--f-display);font-size:16px;line-height:1.2}
+.step .an{font-size:13px;color:var(--accent);font-weight:600}
+.step .k{display:flex;flex-direction:column;gap:1px;font-size:13px}
+.step .k span:first-child{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.step .k span:last-child{font-variant-numeric:tabular-nums}
+.step.one{border-style:dashed;border-color:var(--private)}
+.tag1{display:inline-block;font-family:var(--f-mono);font-size:10.5px;color:var(--private);border:1px solid var(--private);border-radius:4px;padding:0 5px;width:max-content}
+
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card b{font-family:var(--f-display);font-size:17px}
+.card .an{font-size:14px;color:var(--accent);font-weight:600}
+.card p{font-size:14px;color:var(--muted)}
+.card .clue{font-family:var(--f-mono);font-size:11.5px;color:var(--accent);border-top:1px dashed var(--line);padding-top:8px}
+
+/* intelligent tiering + lifecycle flows */
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;row-gap:12px}
+.node{flex:1 1 150px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--bg)}
+.node b{font-family:var(--f-display);font-size:15px}
+.node small{color:var(--muted);font-size:12.5px}
+.node.opt{border-style:dashed}
+.edge{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 8px;font-family:var(--f-mono);font-size:11px;color:var(--muted);text-align:center;min-width:72px}
+.edge::after{content:"\2192 ";font-size:18px;color:var(--accent);line-height:1}
+@media (max-width:640px){.chain{flex-direction:column}.edge{flex-direction:row;gap:8px;padding:2px 0}.edge::after{content:"\2193 "}}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.warn{color:var(--waf);font-weight:600}
+
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><a href="ec2-pricing.html">2 &#xB7; EC2 purchasing options</a><span aria-current="page">3 &#xB7; S3 storage classes</span><a href="security-tools.html">4 &#xB7; Security tools</a><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><a href="ai-services.html">8 &#xB7; AI services</a><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 Tasks 3.6 &amp; 4.1</span>
+  <h1>Where you keep your boxes</h1>
+  <p class="lead">Amazon S3 stores files (objects) in buckets. Every object has a storage class: the place it lives. The less often you need a box, the further away you can keep it, and the cheaper the rent.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; From hot to cold</span>
+    <h2>Six shelves, from your desk to a mountain vault</h2>
+    <p class="lead">Storage gets cheaper to the right. Getting things back gets slower or costs a retrieval fee, and you must keep objects there a minimum number of days.</p>
+  </div>
+  <div class="ladder-wrap">
+    <div class="ladder">
+      <div class="temp" aria-hidden="true"></div>
+      <div class="temp-l"><span>hot &#xB7; used often &#xB7; higher storage price</span><span>cold &#xB7; rarely used &#xB7; lowest storage price</span></div>
+
+      <div class="step"><b>S3 Standard</b><span class="an">Your desk</span>
+        <div class="k"><span>Access</span><span>Often (more than once a month)</span></div>
+        <div class="k"><span>Get it back</span><span>Milliseconds</span></div>
+        <div class="k"><span>Minimum stay</span><span>None</span></div>
+        <div class="k"><span>Retrieval fee</span><span>No</span></div>
+        <div class="k"><span>AZs</span><span>3 or more</span></div>
+      </div>
+
+      <div class="step"><b>S3 Standard-IA</b><span class="an">Back-room shelf</span>
+        <div class="k"><span>Access</span><span>About once a month</span></div>
+        <div class="k"><span>Get it back</span><span>Milliseconds</span></div>
+        <div class="k"><span>Minimum stay</span><span>30 days</span></div>
+        <div class="k"><span>Retrieval fee</span><span>Yes, per GB</span></div>
+        <div class="k"><span>AZs</span><span>3 or more</span></div>
+      </div>
+
+      <div class="step one"><b>S3 One Zone-IA</b><span class="an">Back room in one building only</span><span class="tag1">1 AZ</span>
+        <div class="k"><span>Access</span><span>About once a month</span></div>
+        <div class="k"><span>Get it back</span><span>Milliseconds</span></div>
+        <div class="k"><span>Minimum stay</span><span>30 days</span></div>
+        <div class="k"><span>Retrieval fee</span><span>Yes, per GB</span></div>
+        <div class="k"><span>Watch out</span><span>Lost if that AZ is destroyed</span></div>
+      </div>
+
+      <div class="step"><b>Glacier Instant Retrieval</b><span class="an">Basement archive with an elevator</span>
+        <div class="k"><span>Access</span><span>About once a quarter</span></div>
+        <div class="k"><span>Get it back</span><span>Milliseconds</span></div>
+        <div class="k"><span>Minimum stay</span><span>90 days</span></div>
+        <div class="k"><span>Retrieval fee</span><span>Yes, per GB</span></div>
+        <div class="k"><span>AZs</span><span>3 or more</span></div>
+      </div>
+
+      <div class="step"><b>Glacier Flexible Retrieval</b><span class="an">Off-site warehouse: order it, wait</span>
+        <div class="k"><span>Access</span><span>About once a year</span></div>
+        <div class="k"><span>Get it back</span><span>Minutes to hours (free bulk: 5&#x2013;12 h)</span></div>
+        <div class="k"><span>Minimum stay</span><span>90 days</span></div>
+        <div class="k"><span>Retrieval fee</span><span>Yes (bulk is free)</span></div>
+        <div class="k"><span>Before reading</span><span>Restore the object first</span></div>
+      </div>
+
+      <div class="step"><b>Glacier Deep Archive</b><span class="an">Vault in the mountains</span>
+        <div class="k"><span>Access</span><span>Less than once a year</span></div>
+        <div class="k"><span>Get it back</span><span>12&#x2013;48 hours</span></div>
+        <div class="k"><span>Minimum stay</span><span>180 days</span></div>
+        <div class="k"><span>Retrieval fee</span><span>Yes, per GB</span></div>
+        <div class="k"><span>Price</span><span>Lowest-cost storage in AWS</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="hook"><b>"IA" = Infrequent Access.</b> Still instant to read, but you pay each time you read, and you're billed for at least 30 days and at least 128 KB per object.</div>
+    <div class="hook"><b>Instant vs. restore.</b> Everything up to Glacier Instant Retrieval reads in milliseconds. Glacier Flexible Retrieval and Deep Archive are archived: you must <em>restore</em> an object before you can read it.</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; Two special shelves</span>
+    <h2>The auto-mover and the speed bench</h2>
+  </div>
+  <div class="side">
+    <div class="card">
+      <b>S3 Intelligent-Tiering</b>
+      <span class="an">A butler who moves your boxes for you</span>
+      <p>For data with unknown or changing access patterns. S3 watches each object and moves it to a cheaper tier when it isn't used. Small monthly monitoring fee per object, <b>no retrieval fees</b>. Objects under 128 KB aren't monitored and stay in the frequent tier.</p>
+      <span class="clue">"unknown access pattern", "changing access", "optimize automatically"</span>
+    </div>
+    <div class="card">
+      <b>S3 Express One Zone</b>
+      <span class="an">A workbench right next to your machine</span>
+      <p>The fastest class: single-digit millisecond access, up to 10x faster than S3 Standard, with request costs 50% lower. You pick one Availability Zone and the data lives only there.</p>
+      <span class="clue">"lowest latency", "single-digit milliseconds", "one AZ you choose"</span>
+    </div>
+  </div>
+
+  <h3>How the butler moves an object (Intelligent-Tiering)</h3>
+  <div class="chain" role="img" aria-label="Intelligent-Tiering moves objects from Frequent Access to Infrequent Access after 30 days without access, then to Archive Instant Access after 90 days, and optionally to Archive Access after 90 days and Deep Archive Access after 180 days.">
+    <div class="node"><b>Frequent Access</b><small>where every object starts</small></div>
+    <div class="edge">30 days unused</div>
+    <div class="node"><b>Infrequent Access</b><small>40% lower cost</small></div>
+    <div class="edge">90 days unused</div>
+    <div class="node"><b>Archive Instant Access</b><small>68% lower cost, still milliseconds</small></div>
+    <div class="edge">optional</div>
+    <div class="node opt"><b>Archive Access / Deep Archive Access</b><small>turn on yourself; 90+ / 180+ days; needs restore</small></div>
+  </div>
+  <p class="lead" style="font-size:14px">If an object in the Infrequent Access or Archive Instant Access tier is read again, it moves back to Frequent Access automatically.</p>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; Moving boxes on a schedule</span>
+    <h2>S3 Lifecycle rules</h2>
+    <p class="lead">When you <em>know</em> the pattern, write rules instead of paying the butler. A lifecycle configuration has two kinds of actions: <b>transition</b> (move to a cheaper class after N days) and <b>expiration</b> (delete after N days).</p>
+  </div>
+  <div class="chain" role="img" aria-label="Example lifecycle: objects start in S3 Standard, move to Standard-IA after 30 days, to Glacier Flexible Retrieval after one year, and are deleted after the compliance period.">
+    <div class="node"><b>S3 Standard</b><small>day 0: upload, used a lot</small></div>
+    <div class="edge">transition<br>day 30</div>
+    <div class="node"><b>Standard-IA</b><small>still needed now and then</small></div>
+    <div class="edge">transition<br>day 365</div>
+    <div class="node"><b>Glacier Flexible Retrieval</b><small>kept for the records</small></div>
+    <div class="edge">expiration<br>e.g. year 7</div>
+    <div class="node"><b>Deleted</b><small>compliance period over</small></div>
+  </div>
+  <div class="two">
+    <div class="hook"><b>Intelligent-Tiering vs. Lifecycle.</b> Access pattern unknown &#x2192; Intelligent-Tiering. Pattern known (e.g. "logs are useless after 30 days") &#x2192; Lifecycle rule.</div>
+    <div class="hook"><b>Mind the minimums.</b> Moving or deleting an object before its class's minimum stay (30, 90 or 180 days) still bills you for the full minimum.</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; Two numbers people mix up</span>
+    <h2>Durability vs. availability</h2>
+  </div>
+  <div class="two">
+    <div class="card"><b>Durability: will my box still exist?</b><p>Every current class is designed for <b>99.999999999%</b> (11 nines). Data is almost never lost, whatever class you pick.</p></div>
+    <div class="card"><b>Availability: can I open it right now?</b><p>This changes by class: <b>99.99%</b> for Standard, <b>99.9%</b> for Standard-IA, Intelligent-Tiering and Glacier Instant Retrieval, <b>99.5%</b> for One Zone-IA.</p></div>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Class</th><th>Availability</th><th>AZs</th><th>Min stay</th><th>Min billed size</th><th>First byte</th></tr></thead>
+      <tbody>
+        <tr><td class="svc">Standard</td><td class="num">99.99%</td><td class="num">&#x2265; 3</td><td class="num">&#x2014;</td><td class="num">&#x2014;</td><td>milliseconds</td></tr>
+        <tr><td class="svc">Intelligent-Tiering</td><td class="num">99.9%</td><td class="num">&#x2265; 3</td><td class="num">&#x2014;</td><td class="num">&#x2014;</td><td>ms (archive tiers: minutes&#x2013;hours)</td></tr>
+        <tr><td class="svc">Standard-IA</td><td class="num">99.9%</td><td class="num">&#x2265; 3</td><td class="num">30 days</td><td class="num">128 KB</td><td>milliseconds</td></tr>
+        <tr><td class="svc">One Zone-IA</td><td class="num">99.5%</td><td class="num warn">1</td><td class="num">30 days</td><td class="num">128 KB</td><td>milliseconds</td></tr>
+        <tr><td class="svc">Express One Zone</td><td class="num">99.95%</td><td class="num warn">1</td><td class="num">&#x2014;</td><td class="num">&#x2014;</td><td>single-digit ms</td></tr>
+        <tr><td class="svc">Glacier Instant Retrieval</td><td class="num">99.9%</td><td class="num">&#x2265; 3</td><td class="num">90 days</td><td class="num">128 KB</td><td>milliseconds</td></tr>
+        <tr><td class="svc">Glacier Flexible Retrieval</td><td class="num">99.99%*</td><td class="num">&#x2265; 3</td><td class="num">90 days</td><td class="num">&#x2014;</td><td>minutes&#x2013;hours</td></tr>
+        <tr><td class="svc">Glacier Deep Archive</td><td class="num">99.99%*</td><td class="num">&#x2265; 3</td><td class="num">180 days</td><td class="num">&#x2014;</td><td>hours (12&#x2013;48)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="lead" style="font-size:13px">* after the object is restored. Reduced Redundancy Storage still exists but AWS recommends not using it.</p>
+</section>
+
+<section id="encryption">
+  <div class="sec-head">
+    <span class="eyebrow">5 &#xB7; Locks on the boxes</span>
+    <h2>S3 encryption</h2>
+    <p class="lead">Two moments to protect: while the box travels (<b>in transit</b>) and while it sits on the shelf (<b>at rest</b>).</p>
+  </div>
+
+  <div class="two">
+    <div class="card"><b>In transit</b><span class="an">A sealed delivery truck</span><p>Data travelling to and from S3 is protected with SSL/TLS (HTTPS), or by encrypting it on your side before sending.</p></div>
+    <div class="card"><b>At rest: on by default</b><span class="an">Every box is locked when it arrives</span><p>Since January 5, 2023, every new object uploaded to S3 is encrypted automatically with SSE-S3, at no extra cost and with no performance impact.</p></div>
+  </div>
+
+  <div class="hook"><b>Server-side vs. client-side.</b> Server-side: S3 locks the box as it writes it to disk and unlocks it when you read it. Client-side: you lock the box before shipping it, and manage the whole process yourself.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">6 &#xB7; Keyword &#x2192; class</span>
+    <h2>If the question says&#x2026;</h2>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the answers. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>Where the box is</th></tr></thead>
+      <tbody>
+        <tr><td>Website images and app data read many times a day</td><td class="svc"><span class="ans">S3 Standard</span></td><td class="an">Your desk</td></tr>
+        <tr><td>Backups read about once a month, must be instant, only copy of the data</td><td class="svc"><span class="ans">S3 Standard-IA</span></td><td class="an">Back-room shelf</td></tr>
+        <tr><td>Infrequent access, cheapest instant option, data can be re-created if an AZ fails</td><td class="svc"><span class="ans">S3 One Zone-IA</span></td><td class="an">Back room, one building</td></tr>
+        <tr><td>Access pattern unknown or changing; no retrieval fees</td><td class="svc"><span class="ans">S3 Intelligent-Tiering</span></td><td class="an">The butler</td></tr>
+        <tr><td>Medical images kept for years, opened a few times a year, must load in milliseconds</td><td class="svc"><span class="ans">S3 Glacier Instant Retrieval</span></td><td class="an">Basement with an elevator</td></tr>
+        <tr><td>Backups for disaster recovery; waiting minutes to hours is fine; free bulk retrieval</td><td class="svc"><span class="ans">S3 Glacier Flexible Retrieval</span></td><td class="an">Off-site warehouse</td></tr>
+        <tr><td>Keep records 7&#x2013;10 years for compliance; cheapest; 12&#x2013;48 hours to retrieve is fine; replace tape</td><td class="svc"><span class="ans">S3 Glacier Deep Archive</span></td><td class="an">Mountain vault</td></tr>
+        <tr><td>Lowest-latency object storage for a performance-critical app in one AZ</td><td class="svc"><span class="ans">S3 Express One Zone</span></td><td class="an">Workbench by the machine</td></tr>
+        <tr><td>Automatically move logs to cheaper storage after 30 days and delete them after a year</td><td class="svc"><span class="ans">S3 Lifecycle rule</span></td><td class="an">Moving schedule</td></tr>
+        <tr><td>Are new S3 objects encrypted at rest if you do nothing?</td><td class="svc"><span class="ans">Yes, automatically (default)</span></td><td class="an">Every box locked on arrival</td></tr>
+        <tr><td>Data must be encrypted before it leaves your servers</td><td class="svc"><span class="ans">Client-side encryption</span></td><td class="an">Lock before shipping</td></tr>
+        <tr><td>Protect data while it travels to and from S3</td><td class="svc"><span class="ans">SSL/TLS (HTTPS)</span></td><td class="an">Sealed delivery truck</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html">Understanding and managing S3 storage classes</a> &#xB7; <a href="https://aws.amazon.com/s3/storage-classes/">Amazon S3 storage classes</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html">Managing the lifecycle of objects</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html">Protecting data with encryption</a> &#xB7; <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html">Server-side encryption</a> &#xB7; <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain3.html">CLF-C02 exam guide, Task 3.6</a></span>
+  <span>The storage analogies are memory aids, not official definitions. Figures are AWS's published design targets as of December 2026.</span>
+</footer>
+</div>
+
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('.ans');
+    if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target;
+    if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}
+  });
+})();
+</script>
+</body>
+</html>

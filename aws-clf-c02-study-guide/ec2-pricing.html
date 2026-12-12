@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EC2 Purchasing Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same study-column system as the networking page; the city analogy moves from the building to renting rooms. */
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#15222E; --muted:#556472; --line:#C7D1DA;
+  --accent:#1D5C8C; --accent-soft:#DCE8F2;
+  --public:#2E7D4F; --public-soft:#E1F1E7;
+  --private:#9A5F0E; --private-soft:#F6EBD9;
+  --waf:#B3402A;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151C; --surface:#16212B; --ink:#E3EAF0; --muted:#97A5B2; --line:#2B3A48;
+  --accent:#74B2E0; --accent-soft:#1A3247;
+  --public:#64C28A; --public-soft:#17301F;
+  --private:#E3AA52; --private-soft:#33260F; --waf:#E58670; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:20px;padding-block:20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:16px;font-weight:700}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lead{color:var(--muted);font-size:16px}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+
+nav.pages{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);font-size:12.5px}
+nav.pages a,nav.pages span{padding:5px 12px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);background:var(--surface)}
+nav.pages span{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+nav.pages a:hover{color:var(--accent);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* discount chart */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:minmax(120px,210px) 1fr 52px;gap:12px;align-items:center}
+.row .lbl{font-weight:600;font-size:14px}
+.row .lbl small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.track{height:20px;background:var(--bg);border-radius:4px;position:relative;overflow:hidden;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:25% 100%}
+.bar{height:100%;border-radius:4px;background:var(--accent)}
+.bar.spot{background:var(--waf)}
+.bar.commit{background:var(--public)}
+.bar.zero{width:2px!important;background:var(--muted)}
+.val{font-family:var(--f-mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.axis{display:grid;grid-template-columns:minmax(120px,210px) 1fr 52px;gap:12px;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.axis .ticks{display:flex;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+@media (max-width:560px){.row,.axis{grid-template-columns:110px 1fr 44px;gap:8px}.row .lbl small{display:none}}
+
+/* option cards */
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.o{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.o.pay{border-top:4px solid var(--accent)} .o.com{border-top:4px solid var(--public)} .o.int{border-top:4px solid var(--waf)} .o.ded{border-top:4px solid var(--private)}
+.o .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.o b{font-family:var(--f-display);font-size:18px}
+.o .pct{font-family:var(--f-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.o .an{font-size:14px;color:var(--accent);font-weight:600}
+.o dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13.5px}
+.o dt{color:var(--muted);font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
+.o dd{margin:0;min-width:0}
+.o .clue{font-family:var(--f-mono);font-size:11.5px;color:var(--accent);border-top:1px dashed var(--line);padding-top:8px}
+
+/* decision flow */
+.flow{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.flow li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.flow .n{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.flow .q{font-size:14.5px}
+.flow .a{font-family:var(--f-display);font-weight:700;color:var(--accent);text-align:right}
+@media (max-width:560px){.flow li{grid-template-columns:24px 1fr}.flow .a{grid-column:2;text-align:left}}
+
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.svc{font-weight:600;white-space:nowrap}
+td.an{color:var(--muted);font-size:13.5px}
+.cmp td:first-child{font-weight:600;white-space:nowrap}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14px}
+.hook b{font-family:var(--f-display)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:600 14px var(--f-body);color:var(--surface);background:var(--accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+body.quiz .ans{filter:blur(6px);cursor:pointer;user-select:none;transition:filter .15s}
+body.quiz .ans.shown{filter:none}
+@media (prefers-reduced-motion:reduce){body.quiz .ans{transition:none}}
+
+footer{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="pages" aria-label="Study pages"><a href="cheatsheet.html" style="font-weight:700">Cheatsheet</a><a href="networking.html">1 &#xB7; Networking</a><span aria-current="page">2 &#xB7; EC2 purchasing options</span><a href="s3-storage.html">3 &#xB7; S3 storage classes</a><a href="security-tools.html">4 &#xB7; Security tools</a><a href="billing.html">5 &#xB7; Billing tools</a><a href="disaster-recovery.html">6 &#xB7; Disaster recovery</a><a href="migration.html">7 &#xB7; Migration (7 Rs)</a><a href="ai-services.html">8 &#xB7; AI services</a><a href="analytics.html">9 &#xB7; Analytics</a><a href="support-frameworks.html">10 &#xB7; Support &amp; frameworks</a><a href="app-integration.html">11 &#xB7; App integration</a></nav>
+
+<header>
+  <span class="eyebrow">Study aid &#xB7; CLF-C02 Task 4.1</span>
+  <h1>Renting rooms in the AWS city</h1>
+  <p class="lead">An EC2 instance is a room you rent. The purchasing option is the deal you sign for it: pay per night, sign a lease, commit to a monthly budget, grab a last-minute discount, or rent a whole building.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">1 &#xB7; The trade-off</span>
+    <h2>Commit more or accept interruptions, pay less</h2>
+    <p class="lead">Maximum discount compared with On-Demand, as AWS states it. Real savings depend on instance type, Region, term and payment option.</p>
+  </div>
+  <div class="chart" role="img" aria-label="Bar chart of maximum discount versus On-Demand: Spot up to 90%, EC2 Instance Savings Plans and Reserved Instances up to 72%, Dedicated Host Reservations up to 70%, Compute Savings Plans up to 66%, On-Demand and Capacity Reservations 0%.">
+    <div class="row"><span class="lbl">Spot Instances<small>can be interrupted</small></span><div class="track"><div class="bar spot" style="width:90%"></div></div><span class="val">90%</span></div>
+    <div class="row"><span class="lbl">EC2 Instance Savings Plan<small>1 or 3 years, one family + Region</small></span><div class="track"><div class="bar commit" style="width:72%"></div></div><span class="val">72%</span></div>
+    <div class="row"><span class="lbl">Reserved Instances<small>1 or 3 years, fixed config</small></span><div class="track"><div class="bar commit" style="width:72%"></div></div><span class="val">72%</span></div>
+    <div class="row"><span class="lbl">Dedicated Host Reservation<small>vs. On-Demand host price</small></span><div class="track"><div class="bar commit" style="width:70%"></div></div><span class="val">70%</span></div>
+    <div class="row"><span class="lbl">Compute Savings Plan<small>1 or 3 years, most flexible</small></span><div class="track"><div class="bar commit" style="width:66%"></div></div><span class="val">66%</span></div>
+    <div class="row"><span class="lbl">On-Demand<small>the reference price</small></span><div class="track"><div class="bar zero"></div></div><span class="val">0%</span></div>
+    <div class="row"><span class="lbl">Capacity Reservation<small>billed at On-Demand rate</small></span><div class="track"><div class="bar zero"></div></div><span class="val">0%</span></div>
+    <div class="axis"><span></span><span class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></span><span></span></div>
+    <div class="legend"><span><i style="background:var(--public)"></i>discount for a 1&#x2013;3 year commitment</span><span><i style="background:var(--waf)"></i>discount for accepting interruptions</span><span><i style="background:var(--muted)"></i>no discount</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">2 &#xB7; The seven deals</span>
+    <h2>One room, seven ways to pay</h2>
+  </div>
+  <div class="opts">
+
+    <div class="o pay">
+      <div class="top"><b>On-Demand</b><span class="pct">reference price</span></div>
+      <span class="an">Hotel walk-in: pay per night, leave anytime</span>
+      <dl>
+        <dt>Commit</dt><dd>Nothing. No upfront payment.</dd>
+        <dt>Pay</dt><dd>Per second (60-second minimum) for Linux, Windows and others, or per hour.</dd>
+        <dt>Best for</dt><dd>Short, spiky or unpredictable workloads that can't be interrupted; testing something new.</dd>
+      </dl>
+      <span class="clue">"short-term", "unpredictable", "no commitment", "can't be interrupted"</span>
+    </div>
+
+    <div class="o com">
+      <div class="top"><b>Reserved Instances</b><span class="pct">up to 72% off</span></div>
+      <span class="an">A 1- or 3-year lease on a specific type of room</span>
+      <dl>
+        <dt>Commit</dt><dd>Instance type, Region, tenancy and OS, for 1 or 3 years.</dd>
+        <dt>Pay</dt><dd>All, Partial or No Upfront. You pay for the whole term even if the room is empty.</dd>
+        <dt>Note</dt><dd>A billing discount, not a physical server. Can't be cancelled. AWS now recommends Savings Plans instead.</dd>
+      </dl>
+      <span class="clue">"steady state", "1 or 3 years", "specific instance type"</span>
+    </div>
+
+    <div class="o com">
+      <div class="top"><b>Savings Plans</b><span class="pct">up to 72% off</span></div>
+      <span class="an">A monthly budget contract: spend $X per hour, any room in the chain</span>
+      <dl>
+        <dt>Commit</dt><dd>A fixed spend in USD per hour, for 1 or 3 years.</dd>
+        <dt>Pay</dt><dd>All, Partial or No Upfront.</dd>
+        <dt>Flexible</dt><dd>Compute Savings Plans also cover Fargate and Lambda, and follow you across families, sizes, OS and Regions.</dd>
+      </dl>
+      <span class="clue">"commit to $/hour", "flexibility", "Lambda / Fargate too"</span>
+    </div>
+
+    <div class="o int">
+      <div class="top"><b>Spot Instances</b><span class="pct">up to 90% off</span></div>
+      <span class="an">Last-minute empty rooms, but you can be asked to leave</span>
+      <dl>
+        <dt>Commit</dt><dd>Nothing. You use AWS's spare capacity.</dd>
+        <dt>Catch</dt><dd>AWS can reclaim the instance and gives a <b>2-minute warning</b> before stopping or terminating it.</dd>
+        <dt>Best for</dt><dd>Fault-tolerant, flexible work: batch jobs, data analysis, CI builds, image rendering.</dd>
+      </dl>
+      <span class="clue">"cheapest", "can tolerate interruption", "flexible start/end time"</span>
+    </div>
+
+    <div class="o ded">
+      <div class="top"><b>Dedicated Hosts</b><span class="pct">reservation up to 70% off</span></div>
+      <span class="an">Rent the whole building: a physical server just for you</span>
+      <dl>
+        <dt>Get</dt><dd>Visibility of sockets and physical cores, and control over which server your instances run on.</dd>
+        <dt>Pay</dt><dd>Per host: On-Demand, Dedicated Host Reservation or Savings Plans.</dd>
+        <dt>Best for</dt><dd>Bring Your Own License (per-socket, per-core, per-VM) and strict compliance.</dd>
+      </dl>
+      <span class="clue">"BYOL", "per-core / per-socket licences", "compliance", "physical server"</span>
+    </div>
+
+    <div class="o ded">
+      <div class="top"><b>Dedicated Instances</b><span class="pct">per instance</span></div>
+      <span class="an">Your rooms are in a building no other company uses, but AWS picks the building</span>
+      <dl>
+        <dt>Get</dt><dd>Hardware dedicated to your account. No visibility of sockets or cores, no placement control.</dd>
+        <dt>Pay</dt><dd>Per instance, plus a regional dedicated fee.</dd>
+        <dt>Best for</dt><dd>"Must not share hardware" rules without needing licence control.</dd>
+      </dl>
+      <span class="clue">"single-tenant hardware", without "BYOL" or "cores"</span>
+    </div>
+
+    <div class="o pay">
+      <div class="top"><b>Capacity Reservations</b><span class="pct">no discount</span></div>
+      <span class="an">Hold a room in a specific neighborhood (AZ) for as long as you want</span>
+      <dl>
+        <dt>Commit</dt><dd>No term. Cancel anytime.</dd>
+        <dt>Pay</dt><dd>The On-Demand rate whether you use the room or not. Savings Plans and regional RIs can discount it.</dd>
+        <dt>Best for</dt><dd>Guaranteed capacity for a launch event, disaster recovery or high-availability needs.</dd>
+      </dl>
+      <span class="clue">"guarantee capacity in an AZ", "any duration", "short-term event"</span>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">3 &#xB7; Which one?</span>
+    <h2>Ask these questions in order</h2>
+  </div>
+  <ol class="flow">
+    <li><span class="n">1</span><span class="q">Licences tied to sockets or cores, or you need to see the physical server?</span><span class="a">Dedicated Host</span></li>
+    <li><span class="n">2</span><span class="q">Only need hardware that no other customer shares?</span><span class="a">Dedicated Instance</span></li>
+    <li><span class="n">3</span><span class="q">Can the work stop and restart without harm?</span><span class="a">Spot</span></li>
+    <li><span class="n">4</span><span class="q">Steady usage for 1&#x2013;3 years, and you want freedom to change type, Region, or use Lambda/Fargate?</span><span class="a">Compute Savings Plan</span></li>
+    <li><span class="n">5</span><span class="q">Steady usage for 1&#x2013;3 years on one instance family in one Region?</span><span class="a">EC2 Instance SP or Reserved Instance</span></li>
+    <li><span class="n">6</span><span class="q">Must be sure capacity exists in one AZ, but no long-term commitment?</span><span class="a">Capacity Reservation</span></li>
+    <li><span class="n">7</span><span class="q">None of the above: short, unpredictable, can't be interrupted.</span><span class="a">On-Demand</span></li>
+  </ol>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">4 &#xB7; Reserved Instances up close</span>
+    <h2>The lease details the exam asks about</h2>
+    <p class="lead">The CLF-C02 guide names two skills here: describing Reserved Instance flexibility and how RIs behave in AWS Organizations.</p>
+  </div>
+  <div class="two">
+    <div class="tbl">
+      <table class="cmp" style="min-width:0">
+        <thead><tr><th>Payment option</th><th>How you pay</th></tr></thead>
+        <tbody>
+          <tr><td>All Upfront</td><td>Everything at the start. Biggest discount.</td></tr>
+          <tr><td>Partial Upfront</td><td>Part now, the rest as a discounted hourly rate.</td></tr>
+          <tr><td>No Upfront</td><td>Discounted hourly rate every hour of the term. Smallest discount.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl">
+      <table class="cmp" style="min-width:0">
+        <thead><tr><th>Offering class</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td>Standard</td><td>Biggest discount. Can be modified, not exchanged. Can be sold on the RI Marketplace.</td></tr>
+          <tr><td>Convertible</td><td>Smaller discount. Can be exchanged for another Convertible RI with different attributes.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th>Scope</th><th>Regional RI</th><th>Zonal RI</th></tr></thead>
+      <tbody>
+        <tr><td>Reserves capacity?</td><td>No</td><td>Yes, in that Availability Zone</td></tr>
+        <tr><td>Where the discount applies</td><td>Any AZ in the Region</td><td>That AZ only</td></tr>
+        <tr><td>Instance size flexibility</td><td>Yes, any size in the same family (Linux/Unix, default tenancy)</td><td>No, exact size only</td></tr>
+        <tr><td>Price</td><td colspan="2">Same for both</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div class="hook"><b>RIs in AWS Organizations.</b> With consolidated billing, the RI discount is shared across all member accounts: if one account doesn't use it, another account's matching usage gets it. Zonal RI <em>capacity</em> stays with the owning account.</div>
+    <div class="hook"><b>When the lease ends.</b> RIs don't renew automatically. The instance keeps running and you pay On-Demand rates until you buy a new RI.</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">5 &#xB7; Savings Plans up close</span>
+    <h2>Four kinds of budget contract</h2>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Type</th><th class="num">Up to</th><th>Covers</th><th>Flexible across</th></tr></thead>
+      <tbody>
+        <tr><td class="svc">Compute</td><td class="num">66%</td><td>EC2, Fargate, Lambda</td><td>Family, size, OS, tenancy, Region</td></tr>
+        <tr><td class="svc">EC2 Instance</td><td class="num">72%</td><td>EC2 in one family + Region</td><td>Size, OS, tenancy</td></tr>
+        <tr><td class="svc">Database</td><td class="num">35%</td><td>RDS, Aurora, DynamoDB, ElastiCache and other database services</td><td>Engine, family, size, AZ, Region</td></tr>
+        <tr><td class="svc">SageMaker AI</td><td class="num">64%</td><td>SageMaker AI instances</td><td>Family, size, component, Region</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="hook"><b>RI vs. Savings Plan in one line.</b> A Reserved Instance commits to a <em>configuration</em>. A Savings Plan commits to a <em>dollar amount per hour</em>.</div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">6 &#xB7; Two kinds of "dedicated"</span>
+    <h2>Whole building vs. private floor</h2>
+  </div>
+  <div class="tbl">
+    <table class="cmp">
+      <thead><tr><th></th><th>Dedicated Host</th><th>Dedicated Instance</th></tr></thead>
+      <tbody>
+        <tr><td>Billing</td><td>Per host</td><td>Per instance</td></tr>
+        <tr><td>See sockets and cores</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Control placement on the server</td><td>Yes (host affinity)</td><td>No</td></tr>
+        <tr><td>Bring Your Own License</td><td>Supported</td><td>Partial</td></tr>
+        <tr><td>Performance and security</td><td colspan="2">No difference: both run on hardware dedicated to you</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">7 &#xB7; Keyword &#x2192; option</span>
+    <h2>If the question says&#x2026;</h2>
+  </div>
+  <div class="toolbar">
+    <button id="quizBtn" type="button" aria-pressed="false">Quiz mode: hide answers</button>
+    <button id="revealBtn" type="button" class="ghost" hidden>Show all</button>
+    <span class="hint">Quiz mode blurs the answers. Tap one to reveal it.</span>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>If the question says&#x2026;</th><th>Answer</th><th>In the city</th></tr></thead>
+      <tbody>
+        <tr><td>A two-month project, unpredictable load, must not be interrupted</td><td class="svc"><span class="ans">On-Demand</span></td><td class="an">Hotel walk-in</td></tr>
+        <tr><td>Batch processing that can restart at any time, lowest cost</td><td class="svc"><span class="ans">Spot Instances</span></td><td class="an">Last-minute empty room</td></tr>
+        <tr><td>Database server running 24/7 for the next 3 years, same instance type</td><td class="svc"><span class="ans">Reserved Instances (Standard)</span></td><td class="an">3-year lease</td></tr>
+        <tr><td>Steady usage for 3 years but may change instance type, Region, or move to Lambda</td><td class="svc"><span class="ans">Compute Savings Plan</span></td><td class="an">Budget contract for any room</td></tr>
+        <tr><td>Commit to a dollar amount per hour for 1 or 3 years</td><td class="svc"><span class="ans">Savings Plans</span></td><td class="an">Budget contract</td></tr>
+        <tr><td>Want an RI discount but may need to change instance family later</td><td class="svc"><span class="ans">Convertible RI</span></td><td class="an">Lease you can swap</td></tr>
+        <tr><td>Existing per-core software licences; compliance requires a physical server</td><td class="svc"><span class="ans">Dedicated Host</span></td><td class="an">Whole building</td></tr>
+        <tr><td>Instances must run on hardware not shared with other customers (no licence need)</td><td class="svc"><span class="ans">Dedicated Instances</span></td><td class="an">Private floor, AWS picks the building</td></tr>
+        <tr><td>Guarantee capacity in one AZ for a 2-week event, no long commitment</td><td class="svc"><span class="ans">On-Demand Capacity Reservation</span></td><td class="an">Room on hold</td></tr>
+        <tr><td>Share RI discounts across all accounts in the company</td><td class="svc"><span class="ans">AWS Organizations consolidated billing</span></td><td class="an">One family bill</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>Sources: <a href="https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02-domain4.html">CLF-C02 exam guide, Domain 4</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-purchasing-options.html">EC2 billing and purchasing options</a> &#xB7; <a href="https://aws.amazon.com/ec2/pricing/">Amazon EC2 pricing</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html">Reserved Instances overview</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-scope.html">Regional and zonal RIs</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts-reserved-instances-application.html">RI billing and consolidated billing</a> &#xB7; <a href="https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html">Savings Plans types</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html">Spot interruption notices</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html">Dedicated Hosts</a> &#xB7; <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/capacity-reservations-pricing-billing.html">Capacity Reservation billing</a></span>
+  <span>The city analogies are memory aids, not official definitions. Discounts are AWS's stated maximums as of December 2026.</span>
+</footer>
+</div>
+
+<script>
+(function(){
+  var btn=document.getElementById('quizBtn'), all=document.getElementById('revealBtn');
+  function set(on){
+    document.body.classList.toggle('quiz',on);
+    btn.setAttribute('aria-pressed',on);
+    btn.textContent=on?'Quiz mode: on (tap to turn off)':'Quiz mode: hide answers';
+    all.hidden=!on;
+    document.querySelectorAll('.ans').forEach(function(a){a.classList.remove('shown');if(on){a.tabIndex=0;}else{a.removeAttribute('tabindex');}});
+  }
+  btn.addEventListener('click',function(){set(!document.body.classList.contains('quiz'));});
+  all.addEventListener('click',function(){document.querySelectorAll('.ans').forEach(function(a){a.classList.add('shown');});});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('.ans');
+    if(a&&document.body.classList.contains('quiz'))a.classList.toggle('shown');
+  });
+  document.addEventListener('keydown',function(e){
+    var t=e.target;
+    if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('ans')&&document.body.classList.contains('quiz')){e.preventDefault();t.classList.toggle('shown');}
+  });
+})();
+</script>
+</body>
+</html>
